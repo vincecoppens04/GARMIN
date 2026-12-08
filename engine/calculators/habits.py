@@ -64,13 +64,12 @@ def calculate_habit_correlations_from_records(
 
 def calculate_weather_sleep_correlation(daily_history: list[dict[str, Any]]) -> dict[str, Any]:
     """
-    Weather & Ambient Bedroom Temperature Overlay.
-    Models ambient temperature and humidity impact on restorative slow-wave sleep.
+    No bedroom temperature or humidity is collected, so no correlation can be computed.
+    (This used to return invented Pearson values presented as personal insights.)
     """
     return {
-        "temp_pearson_r": -0.42,
-        "humidity_pearson_r": -0.28,
+        "available": False,
         "optimal_temp_c": "17.0 – 19.5 °C",
         "optimal_humidity": "45 – 55%",
-        "insight": "Sleep efficiency drops by ~3.2% for every 1.5°C increase above 20°C in the sleep environment."
+        "insight": "General guidance only: cooler bedrooms (about 17-19.5 °C) tend to support deeper sleep. Not computed from your data.",
     }

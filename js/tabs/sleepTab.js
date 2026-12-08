@@ -6,6 +6,7 @@
 
 import { state, getCurrentRecord } from "../state.js";
 import { renderVitalsTable } from "../components/vitalsCards.js";
+import { LOCALE } from '../utils.js';
 
 export function renderSleepTab(row) {
   if (!row) return;
@@ -146,7 +147,6 @@ export function renderSleepTab(row) {
   renderAutonomicSleepProfile(v2);
   renderHrvTrendSlope(v2);
   renderSleepRestorationAndRestlessness(v2);
-  renderCircadianWindows(v2);
 
   // 5. Sleep Simulator & Vitals Table
   renderSleepSimulator(row);
@@ -239,7 +239,7 @@ export function renderCircadianVariance(row) {
 
   if (row.sleep_onset) {
     const onDate = new Date(row.sleep_onset);
-    const onStr = onDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    const onStr = onDate.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false });
     const tab2Onset = document.getElementById("tab2-onset-time");
     if (tab2Onset) tab2Onset.innerText = onStr;
   } else {
@@ -248,7 +248,7 @@ export function renderCircadianVariance(row) {
   }
   if (row.sleep_wake) {
     const wakeDate = new Date(row.sleep_wake);
-    const wakeStr = wakeDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    const wakeStr = wakeDate.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hour12: false });
     const tab2Wake = document.getElementById("tab2-wake-time");
     if (tab2Wake) tab2Wake.innerText = wakeStr;
   } else {
@@ -285,7 +285,8 @@ export function renderAutonomicSleepProfile(v2) {
 
   if (dipPctEl) dipPctEl.innerText = a.dip_pct + "%";
   if (dipTierEl) {
-    dipTierEl.innerText = a.dipping_tier + " (" + (a.dip_pct >= 10 ? "10–20%" : "<10%") + ")";
+    const range = a.dip_pct > 25 ? ">25%" : (a.dip_pct >= 10 ? "10–25%" : "<10%");
+    dipTierEl.innerText = a.dipping_tier + " (" + range + ")";
     dipTierEl.className = a.dip_pct >= 10 ? "text-[9px] text-augur-green font-bold block mt-0.5" : "text-[9px] text-amber-400 font-bold block mt-0.5";
   }
   if (nadirEl) {
@@ -386,96 +387,6 @@ export function renderSleepRestorationAndRestlessness(v2) {
       badgeEl.innerText = "SUBOPTIMAL";
     }
   }
-}
-
-export function renderCircadianWindows(v2) {
-  const container = document.getElementById("v2-circadian-windows-list");
-  if (!container) return;
-
-  const wakeTime = (state.settings && state.settings.target_wake_time) || "07:00";
-  const [wh, wm] = wakeTime.split(":").map(Number);
-  const wakeTotalMin = (wh * 60) + wm;
-
-  const bedClockEl = document.getElementById("tab2-bedtime-clock");
-  let bedH = 23, bedM = 15;
-  if (bedClockEl && bedClockEl.innerText && bedClockEl.innerText.includes(":")) {
-    const parts = bedClockEl.innerText.split(":").map(Number);
-    if (!isNaN(parts[0]) && !isNaN(parts[1])) {
-      bedH = parts[0];
-      bedM = parts[1];
-    }
-  }
-
-  const fmtMin = (m) => {
-    const norm = ((m % 1440) + 1440) % 1440;
-    const h = Math.floor(norm / 60);
-    const min = norm % 60;
-    return `${h.toString().padStart(2, '0')}:${min.toString().padStart(2, '0')}`;
-  };
-  const fmtW = (sMin, eMin) => `${fmtMin(wakeTotalMin + sMin)} – ${fmtMin(wakeTotalMin + eMin)}`;
-
-  let bedTotalMin = (bedH * 60) + bedM;
-  if (bedTotalMin <= wakeTotalMin) bedTotalMin += 1440;
-  const caffCutoffMin = bedTotalMin - 600;
-  const caffCutoffStr = fmtMin(caffCutoffMin);
-
-  const windows = [
-    {
-      id: "cortisol",
-      name: "Morning Cortisol & Sunlight Exposure",
-      time_window: fmtW(0, 45),
-      directive: "Get direct sunlight within 45m of waking to anchor circadian clock.",
-      color: "cyan"
-    },
-    {
-      id: "cognitive",
-      name: "Peak Cognitive Alertness Window",
-      time_window: fmtW(120, 270),
-      directive: "Prefrontal cortex alertness optimal. Prime focus for strategic deep work.",
-      color: "green"
-    },
-    {
-      id: "physical",
-      name: "Peak Strength & VO2 Max Window",
-      time_window: fmtW(540, 690),
-      directive: "Core body temperature and neuromuscular coordination at physical peak.",
-      color: "yellow"
-    },
-    {
-      id: "caffeine",
-      name: "Caffeine Clearance Cutoff",
-      time_window: caffCutoffStr,
-      directive: "Enforces ~10h clearance before lights out to prevent adenosine binding inhibition.",
-      color: "rose"
-    },
-    {
-      id: "melatonin",
-      name: "Endogenous Melatonin Onset Window",
-      time_window: fmtW(840, 900),
-      directive: "Dim ambient lights, eliminate blue screens, begin wind-down routine.",
-      color: "purple"
-    }
-  ];
-
-  container.innerHTML = windows.map(w => {
-    let colorClass = "text-augur-green bg-augur-green/10 border-augur-green/30";
-    if (w.color === "cyan") colorClass = "text-augur-cyan bg-augur-cyan/10 border-augur-cyan/30";
-    else if (w.color === "yellow") colorClass = "text-amber-400 bg-amber-500/10 border-amber-500/30";
-    else if (w.color === "rose") colorClass = "text-rose-400 bg-rose-500/10 border-rose-500/30";
-    else if (w.color === "purple") colorClass = "text-purple-400 bg-purple-500/10 border-purple-500/30";
-
-    return `
-      <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border flex items-start space-x-2.5">
-        <div class="px-2 py-1 rounded-xl font-mono text-[10px] font-bold shrink-0 border ${colorClass}">
-          ${w.time_window}
-        </div>
-        <div class="space-y-0.5">
-          <span class="text-xs font-bold text-white block leading-tight">${w.name}</span>
-          <p class="text-[10px] text-zinc-400 leading-snug font-sans">${w.directive}</p>
-        </div>
-      </div>
-    `;
-  }).join('');
 }
 
 export function renderSleepSimulator(row) {

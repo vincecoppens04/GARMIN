@@ -2,6 +2,8 @@ import math
 from typing import Optional, Any
 from engine.config import norm_cdf
 
+RECOVERY_Z_OFFSET = 0.25
+
 def calculate_recovery_and_health_stress(
     today_hrv: Optional[float],
     today_rhr: Optional[int],
@@ -71,20 +73,23 @@ def calculate_recovery_and_health_stress(
         health_status = "NORMAL"
 
     # 3. Dynamic Weight Re-normalization for Recovery
-    # Calibrated CDF with +0.60 offset so that normal baseline (z=0) maps to ~73% (Solid Green),
-    # mild post-workout dip (z=-0.5) maps to 54% (Yellow), and severe anomaly (z<=-1.5) drops into Red.
+    # Calibrated CDF with +0.25 offset: your own baseline (z=0) maps to ~60% (Yellow/Green border),
+    # a clearly good day (z=+0.5) to ~77% (Green), a mild dip (z=-0.5) to ~40% (Yellow),
+    # and a severe anomaly (z<=-1.5) into Red. (+0.60 made an average day 73%, i.e. always green.)
     components = []
     if today_hrv is not None:
         z_hrv = (today_hrv - mu_hrv) / std_hrv
-        readiness_hrv = norm_cdf(z_hrv + 0.60)
+        readiness_hrv = norm_cdf(z_hrv + RECOVERY_Z_OFFSET)
         components.append(("hrv", readiness_hrv, 0.50))
     if today_rhr is not None:
         z_rhr = (mu_rhr - today_rhr) / std_rhr  # Lower RHR is better
-        readiness_rhr = norm_cdf(z_rhr + 0.60)
+        readiness_rhr = norm_cdf(z_rhr + RECOVERY_Z_OFFSET)
         components.append(("rhr", readiness_rhr, 0.30))
     if sleep_actual_sec is not None and last_night_target_min > 0:
-        sleep_ratio = min(1.0, (sleep_actual_sec / 60.0) / last_night_target_min)
-        components.append(("sleep", sleep_ratio, 0.20))
+        sleep_ratio = min(1.15, (sleep_actual_sec / 60.0) / last_night_target_min)
+        # Meeting your sleep need is "normal" (0.6, like z=0 on the other signals), not perfect;
+        # short sleep falls off quadratically, a surplus earns a modest bonus.
+        components.append(("sleep", 0.6 * sleep_ratio ** 2, 0.20))
 
     if not components:
         recovery_score = 50  # Neutral fallback if watch was off
@@ -199,7 +204,11 @@ def calculate_immune_strain_index(
         }
     }
 
-def calculate_daytime_stress_balance(stress_raw: Optional[dict[str, Any]]) -> dict[str, Any]:
+def calculate_daytime_stress_balance(
+    stress_raw: Optional[dict[str, Any]],
+    sleep_start_ms: Optional[int] = None,
+    sleep_end_ms: Optional[int] = None,
+) -> dict[str, Any]:
     """
     Daytime Stress Balance Ratio.
     Quantifies parasympathetic restoration vs sympathetic activation during waking hours.
@@ -214,6 +223,9 @@ def calculate_daytime_stress_balance(stress_raw: Optional[dict[str, Any]]) -> di
         }
 
     pts = stress_raw.get("stressValuesArray") or []
+    # "Daytime" means waking hours: sleep is always low-stress and would swamp the ratio.
+    if sleep_start_ms is not None and sleep_end_ms is not None:
+        pts = [p for p in pts if len(p) >= 2 and not (sleep_start_ms <= p[0] <= sleep_end_ms)]
     if not pts:
         return {
             "rest_minutes": None,

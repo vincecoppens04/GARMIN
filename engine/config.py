@@ -51,6 +51,11 @@ APP_USER_PASSWORD = os.getenv("APP_USER_PASSWORD")
 TOKENSTORE = os.path.expanduser("~/.garminconnect")
 USER_TIMEZONE = ZoneInfo("Europe/Brussels")
 
+def today_local():
+    """Today's date in the user's timezone (Modal containers run in UTC)."""
+    from datetime import datetime
+    return datetime.now(USER_TIMEZONE).date()
+
 def safe_round(val, decimals: int = 0, default=None):
     if val is None:
         return default

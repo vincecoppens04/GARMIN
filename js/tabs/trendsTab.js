@@ -6,6 +6,7 @@
  */
 
 import { state } from '../state.js';
+import { escapeHtml } from '../utils.js';
 
 let userCaffeineCups = parseInt(localStorage.getItem('augur_caff_cups') || '2', 10);
 let userCaffeineHour = localStorage.getItem('augur_caff_hour') || '14:00';
@@ -52,148 +53,6 @@ export function renderAlcoholClearance(v2) {
   }
 }
 
-export function adjustCaffeineCups(delta) {
-  userCaffeineCups = Math.max(0, Math.min(6, userCaffeineCups + delta));
-  localStorage.setItem('augur_caff_cups', userCaffeineCups);
-  updateCaffeineSimulator();
-}
-
-export function onCaffeineHourChanged(val) {
-  userCaffeineHour = val;
-  localStorage.setItem('augur_caff_hour', userCaffeineHour);
-  updateCaffeineSimulator();
-}
-
-export function updateCaffeineSimulator(targetRow) {
-  const row = targetRow || state.cachedTelemetry || {};
-  const cupsValEl = document.getElementById("caff-cups-val");
-  const mgDisplay = document.getElementById("caff-mg-display");
-  const hourSelect = document.getElementById("caff-hour-select");
-  const initEl = document.getElementById("v2-caff-initial");
-  const timeEl = document.getElementById("v2-caff-time");
-  const bedEl = document.getElementById("v2-caff-bedtime");
-  const badge = document.getElementById("v2-caffeine-badge");
-  const pathEl = document.getElementById("v2-caff-curve-path");
-  const dotEl = document.getElementById("v2-caff-bedtime-dot");
-  const adviceEl = document.getElementById("v2-caff-advice");
-
-  if (cupsValEl) cupsValEl.innerText = `${userCaffeineCups} ${userCaffeineCups === 1 ? 'cup' : 'cups'}`;
-  if (hourSelect) hourSelect.value = userCaffeineHour;
-
-  const mgPerCup = 95;
-  const initialMg = userCaffeineCups * mgPerCup;
-  if (mgDisplay) mgDisplay.innerText = `${initialMg} mg total`;
-  if (initEl) initEl.innerText = `${initialMg} mg`;
-  if (timeEl) timeEl.innerText = userCaffeineCups > 0 ? userCaffeineHour : "None";
-
-  if (initialMg === 0) {
-    if (bedEl) { bedEl.innerText = "0.0 mg"; bedEl.className = "text-sm font-black text-augur-green block mt-0.5"; }
-    if (badge) {
-      badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700";
-      badge.innerText = "NO CAFFEINE";
-    }
-    if (pathEl) pathEl.setAttribute("d", "M 0,45 L 300,45");
-    if (dotEl) { dotEl.setAttribute("cx", "295"); dotEl.setAttribute("cy", "45"); dotEl.setAttribute("fill", "#00E599"); }
-    if (adviceEl) adviceEl.innerText = "Adenosine receptors unblocked. Natural homeostatic sleep pressure will accumulate optimally.";
-    return;
-  }
-
-  // Compute elapsed hours to bedtime
-  let bedHour = 23, bedMin = 15;
-  if (row.sleep_onset) {
-    try {
-      const od = new Date(row.sleep_onset);
-      if (!isNaN(od.getTime())) {
-        bedHour = od.getHours();
-        bedMin = od.getMinutes();
-      }
-    } catch (e) {}
-  } else {
-    const bedClockEl = document.getElementById("tab2-bedtime-clock");
-    if (bedClockEl && bedClockEl.innerText && bedClockEl.innerText.includes(":")) {
-      const parts = bedClockEl.innerText.split(":").map(Number);
-      if (!isNaN(parts[0]) && !isNaN(parts[1])) {
-        bedHour = parts[0];
-        bedMin = parts[1];
-      }
-    } else if (row.recommended_bedtime) {
-      const parts = row.recommended_bedtime.split(":").map(Number);
-      if (!isNaN(parts[0]) && !isNaN(parts[1])) {
-        bedHour = parts[0];
-        bedMin = parts[1];
-      }
-    }
-  }
-
-  const [inpH, inpM] = userCaffeineHour.split(':').map(Number);
-  let elapsedMin = (bedHour * 60 + bedMin) - (inpH * 60 + inpM);
-  if (elapsedMin < 0) elapsedMin += 1440;
-  const elapsedHr = Math.max(1.0, elapsedMin / 60.0);
-
-  // Exponential decay: N(t) = N0 * 0.5^(t / half_life)
-  const halfLife = 5.0;
-  const remainingMg = initialMg * Math.pow(0.5, elapsedHr / halfLife);
-  const roundedRemaining = Math.round(remainingMg * 10) / 10;
-
-  if (bedEl) {
-    bedEl.innerText = `${roundedRemaining.toFixed(1)} mg`;
-    bedEl.className = roundedRemaining > 25.0 ? "text-sm font-black text-rose-400 block mt-0.5" : "text-sm font-black text-augur-green block mt-0.5";
-  }
-
-  if (badge) {
-    if (roundedRemaining > 25.0) {
-      badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/30";
-      badge.innerText = "SLEEP DISRUPTION (>25mg)";
-    } else {
-      badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-augur-green/10 text-augur-green border border-augur-green/30";
-      badge.innerText = "BEDTIME CLEAR (≤25mg)";
-    }
-  }
-
-  // Redraw SVG exponential decay path
-  const maxMgPlot = Math.max(300, initialMg * 1.1);
-  const mgToY = (mg) => 45 - Math.min(40, (mg / maxMgPlot) * 40);
-
-  const points = [];
-  const steps = 30;
-  for (let s = 0; s <= steps; s++) {
-    const x = (s / steps) * 295;
-    const curT = (s / steps) * elapsedHr;
-    const curMg = initialMg * Math.pow(0.5, curT / halfLife);
-    const y = mgToY(curMg);
-    points.push({ x, y });
-  }
-
-  if (pathEl) {
-    const dStr = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-    pathEl.setAttribute("d", dStr);
-    pathEl.setAttribute("stroke", roundedRemaining > 25.0 ? "#F43F5E" : "#FFB800");
-  }
-
-  if (dotEl) {
-    const lastP = points[points.length - 1];
-    dotEl.setAttribute("cx", lastP.x.toFixed(1));
-    dotEl.setAttribute("cy", lastP.y.toFixed(1));
-    dotEl.setAttribute("fill", roundedRemaining > 25.0 ? "#F43F5E" : "#00E599");
-  }
-
-  if (adviceEl) {
-    if (roundedRemaining > 25.0) {
-      const cutOffTimeH = Math.floor(Math.max(7, bedHour - (5.0 * Math.log2(initialMg / 25.0))));
-      adviceEl.innerHTML = `⚠️ <strong class="text-rose-400 font-bold">${roundedRemaining.toFixed(1)}mg remains at bedtime</strong> (${elapsedHr.toFixed(1)}h later). To avoid deep sleep fragmentation, move your last cup earlier to before <span class="text-white font-mono">${String(cutOffTimeH).padStart(2, '0')}:00</span>.`;
-    } else {
-      adviceEl.innerHTML = `✓ Safe clearance. Only <strong class="text-augur-green font-bold">${roundedRemaining.toFixed(1)}mg remains at bedtime</strong> (${elapsedHr.toFixed(1)}h clearance window). Deep slow-wave architecture protected.`;
-    }
-  }
-}
-
-export function renderCaffeineClearance(v2, row) {
-  const targetRow = (row && (row.sleep_onset || row.recommended_bedtime || row.date))
-    ? row
-    : (v2 && (v2.sleep_onset || v2.recommended_bedtime || v2.date) ? v2 : state.cachedTelemetry) || {};
-  updateCaffeineSimulator(targetRow);
-}
-
 export function renderHabitCorrelations(correlations) {
   const container = document.getElementById("habit-correlation-list");
   if (!container) return;
@@ -203,7 +62,7 @@ export function renderHabitCorrelations(correlations) {
       <div class="p-3.5 rounded-2xl bg-augur-cardInner border border-augur-border space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-mono text-zinc-400 font-bold uppercase tracking-wider">Reference Impact Benchmarks</span>
-          <button onclick="openHabitModal()" class="px-2.5 py-1 rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/40 text-[9px] font-mono font-bold transition-all flex items-center gap-1">
+          <button data-action="openHabitModal" class="px-2.5 py-1 rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 border border-purple-500/40 text-[9px] font-mono font-bold transition-all flex items-center gap-1">
             <span>+ Log Habits</span>
           </button>
         </div>
@@ -241,7 +100,7 @@ export function renderHabitCorrelations(correlations) {
         <div class="space-y-0.5">
           <div class="flex items-center space-x-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-            <span class="text-xs font-bold text-zinc-200">${item.label}</span>
+            <span class="text-xs font-bold text-zinc-200">${escapeHtml(item.label)}</span>
             <span class="text-[9px] text-zinc-500 font-normal">(${item.count}x)</span>
           </div>
           <div class="text-[10px] text-zinc-400 flex items-center space-x-2">
@@ -319,59 +178,11 @@ export function renderStrainRecoveryBalance(row, customSlice) {
   }
 }
 
-export function renderBiologicalAge(row) {
-  const bioEl = document.getElementById("bio-age-val");
-  const calEl = document.getElementById("calendar-age-val");
-  const deltaEl = document.getElementById("bio-age-delta-badge");
-  const vo2El = document.getElementById("bio-vo2-val");
-  const rhrEl = document.getElementById("bio-rhr-val");
-
-  if (!row) return;
-
-  const birthYear = (row.user_baselines && row.user_baselines.birth_year) || 2004;
-  const calendarAge = new Date().getFullYear() - birthYear;
-  const vo2 = (row.user_baselines && row.user_baselines.vo2_max) || 51.5;
-
-  let rhr = row.rhr;
-  if (rhr == null && row.vitals_baseline && row.vitals_baseline.rhr) {
-    rhr = row.vitals_baseline.rhr.val;
-  }
-  if (rhr == null) rhr = 45;
-
-  // Jackson et al. / HUNT regression model
-  const expectedVo2 = 50.5 - (0.37 * calendarAge);
-  const deltaVo2 = (vo2 - expectedVo2) / 0.37;
-  const deltaRhr = (50 - rhr) / 5.0;
-  const deltaAge = deltaVo2 + deltaRhr;
-  const biologicalAge = Math.max(18.0, Math.round((calendarAge - deltaAge) * 10) / 10);
-  const diff = Math.round((calendarAge - biologicalAge) * 10) / 10;
-
-  if (bioEl) bioEl.innerText = biologicalAge.toFixed(1);
-  if (calEl) calEl.innerText = `${calendarAge} yrs`;
-  if (vo2El) vo2El.innerText = `${Number(vo2).toFixed(1)} ml/kg/min`;
-  if (rhrEl) rhrEl.innerText = `${Math.round(rhr)} bpm`;
-
-  if (deltaEl) {
-    if (diff > 0) {
-      deltaEl.className = "px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-augur-green/10 text-augur-green border border-augur-green/30 inline-block mt-0.5";
-      deltaEl.innerText = `-${diff.toFixed(1)} yrs younger`;
-    } else if (diff < 0) {
-      deltaEl.className = "px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-500/10 text-amber-400 border border-amber-500/30 inline-block mt-0.5";
-      deltaEl.innerText = `+${Math.abs(diff).toFixed(1)} yrs older`;
-    } else {
-      deltaEl.className = "px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-zinc-800 text-zinc-400 border border-zinc-700 inline-block mt-0.5";
-      deltaEl.innerText = "Baseline match";
-    }
-  }
-}
-
 export function renderTrendsTab(row) {
   if (!row) return;
   const v2 = (row.metrics_v2 && typeof row.metrics_v2 === 'object') ? row.metrics_v2 : {};
 
   renderAlcoholClearance(v2);
-  renderCaffeineClearance(v2, row);
   renderStrainRecoveryBalance(row);
-  renderBiologicalAge(row);
   renderHabitCorrelations(row.habit_correlations);
 }

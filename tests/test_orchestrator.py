@@ -1,0 +1,38 @@
+from engine.orchestrator import process_day
+
+USER_ID = "00000000-0000-0000-0000-000000000001"
+
+
+def test_process_day_with_no_garmin_data_does_not_crash(fake_garmin, fake_supabase):
+    """A day where the watch has not synced yet must still produce a record."""
+    summary = process_day("2026-11-20", garmin=fake_garmin,
+                          supabase_tuple=(fake_supabase, USER_ID), quiet=True)
+    assert isinstance(summary, dict)
+    rows = fake_supabase.upserts.get("daily_summaries", [])
+    assert len(rows) == 1
+    assert rows[0]["date"] == "2026-11-20"
+    assert rows[0]["user_id"] == USER_ID
+
+
+def test_process_day_is_idempotent_per_date(fake_garmin, fake_supabase):
+    for _ in range(2):
+        process_day("2026-11-20", garmin=fake_garmin,
+                    supabase_tuple=(fake_supabase, USER_ID), quiet=True)
+    dates = {r["date"] for r in fake_supabase.upserts["daily_summaries"]}
+    assert dates == {"2026-11-20"}  # same key both times -> upsert, not duplicate days
+
+
+def test_process_day_maps_garmin_vitals_into_record(fake_supabase):
+    from tests.conftest import FakeGarmin
+    garmin = FakeGarmin(
+        sleep={"dailySleepDTO": {"sleepTimeSeconds": 27000, "deepSleepSeconds": 5400,
+                                 "lightSleepSeconds": 15000, "remSleepSeconds": 6000,
+                                 "awakeSleepSeconds": 600}},
+        hrv={"hrvSummary": {"lastNightAvg": 77, "weeklyAvg": 75, "status": "BALANCED",
+                            "baseline": {"balancedLow": 70, "balancedUpper": 100}}},
+    )
+    process_day("2026-11-20", garmin=garmin, supabase_tuple=(fake_supabase, USER_ID), quiet=True)
+    row = fake_supabase.upserts["daily_summaries"][0]
+    assert row["sleep_actual_sec"] == 27000
+    assert row["hrv_rmssd"] == 77
+    assert row["rhr"] == 50

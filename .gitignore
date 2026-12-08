@@ -32,3 +32,6 @@ augur.key
 *.key
 AUGUR.mp4
 *.mp4
+node_modules/
+.vercel
+.env*

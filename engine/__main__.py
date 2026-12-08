@@ -11,7 +11,8 @@ Usage:
 """
 
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
+from engine.config import today_local
 
 def main():
     args = sys.argv[1:]
@@ -35,7 +36,7 @@ def main():
         notify_morning_sync_reminder()
     elif cmd in ("morning-sync", "sync-morning"):
         print("-> Running 08:00 Morning Sync...")
-        summary = process_day(date.today().isoformat())
+        summary = process_day(today_local().isoformat())
         print("-> Dispatching Daily Situation Notification...")
         notify_morning_readiness(summary)
     elif cmd in ("evening-reminder", "notify-evening-reminder"):
@@ -43,7 +44,7 @@ def main():
         notify_evening_sync_reminder()
     elif cmd in ("evening-sync", "sync-evening"):
         print("-> Running 21:00 Evening Sync...")
-        summary = process_day(date.today().isoformat())
+        summary = process_day(today_local().isoformat())
         print("-> Dispatching Bedtime Prescription Notification...")
         notify_evening_bedtime(summary)
     elif cmd in ("test-push", "test-notification"):
@@ -59,7 +60,7 @@ def main():
     elif cmd == "backfill":
         num_days = int(args[1]) if len(args) > 1 and args[1].isdigit() else 14
         print(f"-> Repopulating / Backfilling past {num_days} days with complete V2 metrics from Garmin...")
-        today = date.today()
+        today = today_local()
         for i in range(num_days, -1, -1):
             target_d = (today - timedelta(days=i)).isoformat()
             print(f"\n--- Backfilling {target_d} ({num_days - i + 1}/{num_days + 1}) ---")
@@ -69,9 +70,9 @@ def main():
                 print(f"Error backfilling {target_d}: {e}")
         print("\n✓ Backfill complete! All days populated with real Garmin V2 telemetry.")
     elif cmd == "today":
-        process_day(date.today().isoformat())
+        process_day(today_local().isoformat())
     elif cmd == "yesterday":
-        process_day((date.today() - timedelta(days=1)).isoformat())
+        process_day((today_local() - timedelta(days=1)).isoformat())
     else:
         process_day(cmd)
 

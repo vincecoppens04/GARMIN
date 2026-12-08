@@ -3,6 +3,24 @@ import json
 import urllib.request
 from typing import Optional, Any
 
+_EXTERNAL_ID_CACHE: dict = {}
+
+def _get_external_id() -> Optional[str]:
+    """Supabase user id used as the OneSignal external_id (ONESIGNAL_EXTERNAL_ID overrides)."""
+    explicit = os.getenv("ONESIGNAL_EXTERNAL_ID")
+    if explicit:
+        return explicit
+    if "id" in _EXTERNAL_ID_CACHE:
+        return _EXTERNAL_ID_CACHE["id"]
+    try:
+        from engine.connectors.supabase import get_supabase_client
+        _, uid = get_supabase_client()
+        _EXTERNAL_ID_CACHE["id"] = str(uid)
+        return _EXTERNAL_ID_CACHE["id"]
+    except Exception as e:
+        print(f"  [OneSignal Notice] Could not resolve user id for targeting: {e}")
+        return None
+
 class NotificationService:
     """
     Manages push notification dispatch via OneSignal REST API, ntfy.sh,
@@ -48,19 +66,19 @@ class NotificationService:
         onesignal_api_key = os.getenv("ONESIGNAL_REST_API_KEY") or os.getenv("ONESIGNAL_API_KEY")
         app_url = os.getenv("APP_URL")
         if onesignal_app_id and onesignal_api_key:
-            try:
-                url = "https://onesignal.com/api/v1/notifications"
+            auth_prefix = "Key" if onesignal_api_key.startswith("os_v2_") else "Basic"
+
+            def _post(extra_targeting: dict) -> dict:
                 payload = {
                     "app_id": onesignal_app_id,
-                    "included_segments": ["Total Subscriptions", "Active Subscriptions", "Subscribed Users"],
                     "headings": {"en": title},
                     "contents": {"en": message},
+                    **extra_targeting,
                 }
                 if app_url:
                     payload["url"] = app_url
-                auth_prefix = "Key" if onesignal_api_key.startswith("os_v2_") else "Basic"
                 req = urllib.request.Request(
-                    url,
+                    "https://onesignal.com/api/v1/notifications",
                     data=json.dumps(payload).encode("utf-8"),
                     headers={
                         "Content-Type": "application/json; charset=utf-8",
@@ -69,20 +87,35 @@ class NotificationService:
                     method="POST"
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:
-                    resp_raw = resp.read().decode("utf-8")
-                    resp_data = json.loads(resp_raw) if resp_raw else {}
-                    recipients = resp_data.get("recipients", 0)
-                    errors = resp_data.get("errors")
-                    notif_id = resp_data.get("id")
-                    details["channel"] = "onesignal"
-                    details["id"] = notif_id
-                    details["recipients"] = recipients
-                    details["errors"] = errors
-                    if resp.status == 200 and (recipients > 0 or notif_id):
-                        delivered = True
-                        print(f"  ✓ Push delivered to iPhone via OneSignal (ID: {notif_id}, recipients: {recipients})")
-                    elif errors:
-                        print(f"  [OneSignal Notice] {errors}")
+                    raw = resp.read().decode("utf-8")
+                    return {"status": resp.status, **(json.loads(raw) if raw else {})}
+
+            try:
+                # Target only this user's own device(s): the PWA calls OneSignal.login(user_id)
+                # after sign-in, which sets the external_id alias used here.
+                external_id = _get_external_id()
+                data = None
+                if external_id:
+                    data = _post({"include_aliases": {"external_id": [external_id]}, "target_channel": "push"})
+                    if not (data.get("recipients", 0) > 0 or data.get("id")):
+                        print("  [OneSignal Notice] No device registered for this user yet "
+                              "(open the app once after the update); falling back to all subscriptions.")
+                        data = None
+                if data is None:
+                    data = _post({"included_segments": ["Total Subscriptions", "Active Subscriptions", "Subscribed Users"]})
+
+                recipients = data.get("recipients", 0)
+                errors = data.get("errors")
+                notif_id = data.get("id")
+                details["channel"] = "onesignal"
+                details["id"] = notif_id
+                details["recipients"] = recipients
+                details["errors"] = errors
+                if data.get("status") == 200 and (recipients > 0 or notif_id):
+                    delivered = True
+                    print(f"  ✓ Push delivered to iPhone via OneSignal (ID: {notif_id}, recipients: {recipients})")
+                elif errors:
+                    print(f"  [OneSignal Notice] {errors}")
             except Exception as e:
                 print(f"  [Push Error] OneSignal failed: {e}")
                 details["errors"] = str(e)
@@ -128,9 +161,8 @@ def notify_morning_readiness(summary: dict[str, Any]):
     t_min = summary.get("target_strain_min", 0.0)
     t_max = summary.get("target_strain_max", 21.0)
     
-    if health != "NORMAL" or alerts:
-        alert_msg = f"Multiple vital anomalies detected ({', '.join(alerts)}). Cardiovascular strain should be capped today. Rest and active recovery recommended."
-        send_phone_notification("⚠️ Health Alert: Rest Recommended", alert_msg, priority="high", tags=["warning", "medical_symbol"])
+    # (Health warnings are sent separately by notify_illness_warning, which needs a clearer,
+    #  multi-day pattern; the old single-anomaly alert here fired too easily.)
     
     zone_emoji = "🟢" if rec >= 67 else ("🟡" if rec >= 34 else "🔴")
     title = f"{zone_emoji} Recovery: {rec}% | Daily Situation"
@@ -177,3 +209,18 @@ def notify_evening_bedtime(summary: dict[str, Any]):
 
     message = "\n".join(msg_lines)
     return send_phone_notification(title, message, priority="normal", tags=["crescent_moon", "sleeping"])
+
+
+def notify_illness_warning(info: dict[str, Any]):
+    """High-priority push for the illness / overreaching early warning."""
+    t = info.get("today") or {}
+    parts = [f"resting HR {t.get('rhr_delta', 0):+.0f} bpm", f"HRV {t.get('hrv_pct', 0):+d}%"]
+    if t.get("resp_up"):
+        parts.append("breathing rate up")
+    when = "two mornings in a row" if info.get("mode") == "two_days" else "this morning"
+    message = (
+        f"{(lambda t: t[0].upper() + t[1:])(', '.join(parts))} vs your normal, {when}. "
+        "This pattern often shows up a day or two before getting sick, or with heavy fatigue. "
+        "Consider an easy day, extra sleep and fluids. If you feel unwell, rest."
+    )
+    return send_phone_notification("AUGUR: possible illness or overreaching", message, priority="high", tags=["warning"])

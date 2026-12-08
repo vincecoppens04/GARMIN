@@ -7,8 +7,12 @@ export const DEFAULT_SETTINGS = {
   sleep_need_min: 435,
   target_wake_time: "07:00",
   debt_payback_pct: 0.33,
+  fuel_tab_enabled: false, // Fuel (food log) tab is paused/hidden until switched on in Settings
   notifications: { morning: true, habit: true, anomaly: true, bedtime: true }
 };
+
+// Used only when the backend has no stored baselines for the user.
+export const DEFAULT_BASELINES = { birth_year: 2004, vo2_max: 51.5 };
 
 export const state = {
   settings: { ...DEFAULT_SETTINGS },

@@ -6,6 +6,12 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "serve": "node server.js"
+    "serve": "node server.js",
+    "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.input.css -o css/tailwind.css --minify",
+    "test": "pytest -q",
+    "test:js": "node tests/check_actions.mjs && node tests/fuel.test.mjs && node tests/foodParser.test.mjs && node tests/parseMealApi.test.cjs && node tests/sw.test.mjs && node tests/metrics.test.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
   }
 }

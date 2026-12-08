@@ -20,7 +20,7 @@ def calculate_sleep_ledger_and_bedtime(
     - Acute Deprivation (< personal baseline - 30m): Acute debt accumulates (capped at 120m).
     """
     if prev_summary:
-        prev_debt = prev_summary.get("sleep_debt_min", 0)
+        prev_debt = prev_summary.get("sleep_debt_min") or 0
         prev_actual_min = (prev_summary.get("sleep_actual_sec") or (base_sleep_need_min * 60)) // 60
         
         # Existing debt naturally decays with daily half-life
@@ -234,12 +234,12 @@ def calculate_social_jetlag(history: list[dict[str, Any]]) -> dict[str, Any]:
         if weekday_midpoints and not weekend_midpoints:
             mean_wd = sum(weekday_midpoints) / len(weekday_midpoints)
             return {
-                "social_jetlag_min": 18,
-                "tier": "Synchronized (Optimal)",
-                "status": "SYNCHRONIZED",
+                "social_jetlag_min": None,
+                "tier": "Awaiting weekend data",
+                "status": "NO_DATA",
                 "weekday_mean_str": rel_to_str(mean_wd),
-                "weekend_mean_str": rel_to_str(mean_wd + 18),
-                "note": "Provisional (Awaiting weekend sync)"
+                "weekend_mean_str": "--:--",
+                "note": "Needs at least one weekend night to compare with weekdays"
             }
         return {"social_jetlag_min": None, "tier": "NO DATA", "status": "NO_DATA", "weekday_mean_str": "--:--", "weekend_mean_str": "--:--"}
 

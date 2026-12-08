@@ -14,19 +14,11 @@
       "use": "@vercel/static"
     },
     {
-      "src": "manifest.json",
-      "use": "@vercel/static"
-    },
-    {
       "src": "apple-touch-icon.png",
       "use": "@vercel/static"
     },
     {
       "src": "icon-*.png",
-      "use": "@vercel/static"
-    },
-    {
-      "src": "public/**/*",
       "use": "@vercel/static"
     },
     {
@@ -36,6 +28,13 @@
     {
       "src": "js/**/*",
       "use": "@vercel/static"
+    },
+    {
+      "src": "api/*.js",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 30
+      }
     }
   ],
   "routes": [
@@ -56,15 +55,12 @@
       "dest": "/manifest.webmanifest"
     },
     {
-      "src": "/manifest.json",
-      "headers": {
-        "Content-Type": "application/manifest+json"
-      },
-      "dest": "/manifest.json"
-    },
-    {
       "src": "/apple-touch-icon.png",
       "dest": "/apple-touch-icon.png"
+    },
+    {
+      "src": "/api/parse-meal",
+      "dest": "/api/parse-meal.js"
     },
     {
       "src": "/",

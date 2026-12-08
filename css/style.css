@@ -9,6 +9,8 @@ html, body {
   background-color: #07080B;
   color: #FFFFFF;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; /* no double-tap zoom, pinch-zoom still works */
+  -webkit-text-size-adjust: 100%;
   user-select: none;
   -webkit-user-select: none;
   font-variant-numeric: tabular-nums;
@@ -75,3 +77,40 @@ nav.bottom-nav {
 .glow-cyan {
   box-shadow: 0 0 24px -4px rgba(6, 182, 212, 0.35);
 }
+
+/* iOS zooms the page when a focused field has a font under 16px. Pinch-zoom is allowed now,
+   so keep fields at 16px on phones to stop the page jumping when you tap into one. */
+@media (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Bottom tab bar (modelled on the Kleerkast app): full width, frosted,
+   big touch targets, sits above the iPhone home indicator.
+   --------------------------------------------------------------- */
+:root { --tab-h: 64px; }
+nav.bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; justify-content: center;
+  background: rgba(10, 11, 16, 0.86);
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  border-top: 1px solid #1A1D27;
+  padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+}
+nav.bottom-nav .nav-inner { display: flex; width: 100%; max-width: 520px; }
+nav.bottom-nav .nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 52px; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  color: #6B7280; font-size: 11px; font-weight: 700; letter-spacing: 0.01em;
+  transition: color .15s ease;
+}
+nav.bottom-nav .nav-btn.hidden { display: none; }
+nav.bottom-nav .nav-btn svg { width: 24px; height: 24px; padding: 2px 14px; box-sizing: content-box; border-radius: 999px; transition: background .15s ease; }
+nav.bottom-nav .nav-btn[aria-current="page"] { color: #00E599; }
+nav.bottom-nav .nav-btn[aria-current="page"] svg { background: rgba(0, 229, 153, 0.14); }
+nav.bottom-nav .nav-btn:active svg { background: rgba(255, 255, 255, 0.08); }
+
+/* every tab scrolls clear of the bar */
+main[id^="tab-"] { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 28px) !important; }

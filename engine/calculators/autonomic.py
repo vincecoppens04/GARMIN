@@ -2,37 +2,44 @@ from typing import Optional, Any
 
 def calculate_autonomic_sleep_profile(
     sleep_raw: dict[str, Any],
-    daytime_rhr: Optional[float]
+    daytime_rhr: Optional[float],
+    awake_hr_mean: Optional[float] = None,
 ) -> dict[str, Any]:
     """
     Autonomic Sleep Profile: Nocturnal Dipping & Curve Shape.
-    Assesses whether sympathetic tone shuts down during sleep using overnight HR time series.
+
+    Dip % = how far the MEAN sleeping heart rate falls below the MEAN waking heart rate.
+    (Comparing the single lowest sleeping HR with resting HR is not a dip: Garmin's resting HR
+    is itself taken from the quietest period, so that ratio is always a few percent and would
+    wrongly label almost everyone a "non-dipper".)
+    Tiers (HR-based, endurance athletes sit high): <10% blunted, 10-25% normal, >25% deep.
     """
     sleep_hr_list = sleep_raw.get("sleepHeartRate") or [] if isinstance(sleep_raw, dict) else []
     valid_hrs = [item["value"] for item in sleep_hr_list if isinstance(item, dict) and item.get("value") is not None]
-    
-    if not valid_hrs or not daytime_rhr or daytime_rhr <= 0:
+
+    if not valid_hrs or not awake_hr_mean or awake_hr_mean <= 0:
         return {
             "dip_pct": None,
             "dipping_tier": "NO DATA",
             "curve_shape": "NO DATA",
-            "curve_desc": "Awaiting overnight HR time series.",
-            "lowest_overnight_hr": None,
+            "curve_desc": "Awaiting overnight HR time series and some waking heart rate.",
+            "lowest_overnight_hr": min(valid_hrs) if valid_hrs else None,
             "nadir_ratio": None
         }
 
     lowest_hr = min(valid_hrs)
-    dip_pct = round(((daytime_rhr - lowest_hr) / daytime_rhr) * 100, 1)
+    mean_sleep_hr = sum(valid_hrs) / len(valid_hrs)
+    dip_pct = round(((awake_hr_mean - mean_sleep_hr) / awake_hr_mean) * 100, 1)
 
-    if dip_pct > 20.0:
-        dipping_tier = "Extreme Dipper"
-        dip_desc = "High vagal tone or severe physiological exhaustion"
+    if dip_pct > 25.0:
+        dipping_tier = "Deep Dipper"
+        dip_desc = "Large day-night drop; typical of well-trained, vagally dominant athletes"
     elif dip_pct >= 10.0:
         dipping_tier = "Normal Dipper"
         dip_desc = "Healthy cardiovascular decompression during sleep"
     else:
-        dipping_tier = "Non-Dipper"
-        dip_desc = "Sympathetic elevation, high systemic inflammation, or late digestion penalty"
+        dipping_tier = "Blunted Dip"
+        dip_desc = "Heart rate stayed close to daytime levels overnight (late meal, alcohol, illness, heat or stress can do this)"
 
     t_total = len(valid_hrs)
     nadir_idx = valid_hrs.index(lowest_hr)
@@ -61,6 +68,8 @@ def calculate_autonomic_sleep_profile(
         "curve_shape": curve_shape,
         "curve_desc": curve_desc,
         "lowest_overnight_hr": lowest_hr,
+        "mean_sleep_hr": round(mean_sleep_hr, 1),
+        "mean_awake_hr": round(awake_hr_mean, 1),
         "nadir_ratio": nadir_ratio
     }
 

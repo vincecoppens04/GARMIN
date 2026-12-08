@@ -1,0 +1,20 @@
+# Not part of the website
+AUGUR.mp4
+augur.key
+*.key
+*.mp4
+node_modules
+.venv
+__pycache__
+sample_dumps
+tests
+engine
+modal_app.py
+*.sql
+pytest.ini
+requirements*.txt
+tailwind.config.js
+css/tailwind.input.css
+.env
+.env.*
+.git

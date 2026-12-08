@@ -2,10 +2,10 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <!-- Viewport: Edge-to-edge rendering, disable accidental zoom on mobile -->
+  <!-- Viewport: edge-to-edge rendering; pinch-zoom stays enabled (accessibility) -->
   <meta 
     name="viewport" 
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" 
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover" 
   />
 
   <!-- iOS Safari Standalone PWA Architecture -->
@@ -22,43 +22,15 @@
 
   <title>AUGUR</title>
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'sans-serif'],
-            mono: ['"SF Mono"', 'Menlo', 'Monaco', 'monospace'],
-          },
-          colors: {
-            augur: {
-              bg: '#07080B',
-              card: '#0E1016',
-              cardInner: '#141720',
-              border: '#1A1D27',
-              borderLight: '#242938',
-              green: '#00E599',
-              greenGlow: 'rgba(0, 229, 153, 0.25)',
-              yellow: '#FFB800',
-              red: '#FF3B30',
-              blue: '#3B82F6',
-              cyan: '#00F0FF',
-              textMuted: '#6B7280',
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Tailwind CSS: built locally (npm run build:css), no runtime CDN compiler -->
+  <link rel="stylesheet" href="css/tailwind.css">
 
   <!-- Safe-Area Mobile CSS & Custom Smooth Animations -->
   <link rel="stylesheet" href="css/style.css">
 
   <!-- Supabase Client JS -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"
+          integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
 
   <!-- Vercel Web Analytics -->
   <script>
@@ -110,7 +82,7 @@
       <div id="login-error" class="hidden p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono text-center leading-relaxed"></div>
 
       <!-- Sign In Form -->
-      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+      <form id="login-form" data-submit-action="handleLogin" class="space-y-4">
         <div class="space-y-1.5">
           <label class="block text-[10px] font-bold font-mono tracking-wider text-zinc-400 uppercase" for="login-email">Account Email</label>
           <input 
@@ -213,7 +185,7 @@
     <!-- TOP BAR: Safe-Area Protected Header with Interactive Date Navigator -->
     <header class="app-header px-4 pb-2.5 pt-2 flex items-center justify-between border-b border-augur-border/40">
       <div class="flex items-center space-x-2">
-        <button onclick="openSettingsModal()" class="w-8 h-8 rounded-xl bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-400 hover:text-white transition-colors" title="Settings & Diagnostics">
+        <button data-action="openSettingsModal" class="w-8 h-8 rounded-xl bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-400 hover:text-white transition-colors" title="Settings & Diagnostics">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -224,11 +196,11 @@
 
       <!-- DATE SELECTOR (‹ Date ›) -->
       <div class="flex items-center space-x-1 bg-augur-cardInner border border-augur-border rounded-xl px-1 py-0.5 shadow-sm">
-        <button onclick="navigateDay(1)" id="btn-date-prev" class="w-7 h-7 rounded-lg hover:bg-zinc-800 active:scale-95 flex items-center justify-center text-zinc-400 hover:text-white transition-colors" title="Previous Day">
+        <button data-action="navigateDay" data-args='[1]' id="btn-date-prev" class="w-7 h-7 rounded-lg hover:bg-zinc-800 active:scale-95 flex items-center justify-center text-zinc-400 hover:text-white transition-colors" title="Previous Day">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" /></svg>
         </button>
         <span id="date-label" class="text-xs font-mono font-bold tracking-wider text-white uppercase px-1.5 min-w-[92px] text-center select-none">TODAY</span>
-        <button onclick="navigateDay(-1)" id="btn-date-next" disabled class="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-600 opacity-30 cursor-not-allowed transition-colors" title="Next Day">
+        <button data-action="navigateDay" data-args='[-1]' id="btn-date-next" disabled class="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-600 opacity-30 cursor-not-allowed transition-colors" title="Next Day">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
         </button>
       </div>
@@ -252,7 +224,7 @@
         <div class="w-full flex items-center justify-between mb-1">
           <div class="flex items-center gap-1.5">
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Morning Recovery</span>
-            <button onclick="showExplanation('recovery_score')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["recovery_score"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="recovery-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
             AWAITING SYNC
@@ -299,49 +271,13 @@
         </div>
       </div>
 
-      <!-- FEATURE 1 (TAB 1): HRV AUTOREGULATED WORKOUT PRESCRIBER -->
-      <div class="glass-card border border-augur-border rounded-3xl p-5 shadow-xl space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center space-x-1.5">
-            <svg class="w-3.5 h-3.5 text-augur-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">HRV Workout Prescriber</span>
-            <button onclick="showExplanation('workout_prescriber')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
-          </div>
-          <span id="v2-prescriber-zone" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
-            AWAITING SYNC
-          </span>
-        </div>
-
-        <div class="p-3.5 rounded-2xl bg-augur-cardInner border border-augur-border space-y-2">
-          <div class="flex items-baseline justify-between">
-            <span class="text-[9px] font-mono text-zinc-500 uppercase">Training Stimulus Directive</span>
-            <span id="v2-prescriber-cadence" class="text-[9px] font-mono text-zinc-500 font-bold">AWAITING READINESS</span>
-          </div>
-          <div id="v2-prescriber-directive" class="text-sm font-black font-sans text-white leading-snug">
-            Awaiting recovery data to prescribe workout stimulus.
-          </div>
-          <p id="v2-prescriber-focus" class="text-[11px] text-zinc-400 leading-relaxed font-sans">
-            --
-          </p>
-        </div>
-
-        <div class="space-y-1.5 pt-0.5">
-          <span class="text-[9px] font-mono text-zinc-500 uppercase block">Recommended Modalities</span>
-          <div id="v2-prescriber-modalities" class="flex flex-wrap gap-1.5">
-            <span class="px-2.5 py-1 rounded-xl text-[10px] font-mono bg-augur-cardInner border border-augur-border text-zinc-500">--</span>
-          </div>
-        </div>
-      </div>
-
       <!-- 2. CUMULATIVE DAY STRAIN VS. TARGET CARD (Dual-Layer Gauge) -->
       <div class="glass-card border border-augur-border rounded-3xl p-5 shadow-xl space-y-3">
         <div class="flex items-center justify-between">
           <div>
             <div class="flex items-center gap-1.5">
               <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Day Strain</span>
-              <button onclick="showExplanation('day_strain')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["day_strain"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
             </div>
             <div class="flex items-baseline space-x-1 mt-0.5">
               <span id="strain-val" class="text-3xl font-black font-mono text-white leading-none">--</span>
@@ -381,7 +317,7 @@
       </div>
 
       <!-- 3. SLEEP & REPAIR SNAPSHOT WIDGET (Deep-links to Tab 2) -->
-      <div onclick="switchTab('sleep')" class="glass-card border border-augur-border rounded-3xl p-4 shadow-xl cursor-pointer hover:border-augur-borderLight active:scale-[0.99] transition-all">
+      <div data-action="switchTab" data-args='["sleep"]' class="glass-card border border-augur-border rounded-3xl p-4 shadow-xl cursor-pointer hover:border-augur-borderLight active:scale-[0.99] transition-all">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-1.5">
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase flex items-center gap-1.5">
@@ -390,7 +326,7 @@
               </svg>
               Sleep & Repair
             </span>
-            <button onclick="event.stopPropagation(); showExplanation('sleep_debt')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["sleep_debt"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <div class="flex items-center space-x-1 text-zinc-400 text-[10px] font-mono">
             <span>Details</span>
@@ -419,7 +355,7 @@
       </div>
 
       <!-- 4. HEALTH MONITOR OUTLIER FLAG (Opens Clinical Vitals Modal) -->
-      <div onclick="openVitalsModal()" id="health-flag-card" class="glass-card border border-augur-border rounded-2xl px-4 py-3 shadow-lg flex items-center justify-between cursor-pointer hover:border-augur-green/40 active:scale-[0.99] transition-all" title="View Detailed Vitals Diagnostic Report">
+      <div data-action="openVitalsModal" id="health-flag-card" class="glass-card border border-augur-border rounded-2xl px-4 py-3 shadow-lg flex items-center justify-between cursor-pointer hover:border-augur-green/40 active:scale-[0.99] transition-all" title="View Detailed Vitals Diagnostic Report">
         <div class="flex items-center space-x-2.5">
           <div id="health-flag-icon" class="w-6 h-6 rounded-lg bg-augur-green/10 border border-augur-green/30 flex items-center justify-center text-augur-green">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -447,7 +383,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Pre-Symptomatic Illness Index</span>
-            <button onclick="showExplanation('immune_strain')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["immune_strain"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="v2-immune-tier-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
             AWAITING SYNC
@@ -509,7 +445,7 @@
       </div>
 
       <!-- 5. DAILY HABIT LOGGING BANNER (Interactive Prompt) -->
-      <div id="habit-logging-banner" onclick="openHabitModal()" class="glass-card border border-augur-cyan/30 rounded-2xl p-4 shadow-lg flex items-center justify-between cursor-pointer hover:border-augur-cyan/60 active:scale-[0.99] transition-all">
+      <div id="habit-logging-banner" data-action="openHabitModal" class="glass-card border border-augur-cyan/30 rounded-2xl p-4 shadow-lg flex items-center justify-between cursor-pointer hover:border-augur-cyan/60 active:scale-[0.99] transition-all">
         <div class="flex items-center space-x-3">
           <div class="w-8 h-8 rounded-xl bg-augur-cyan/10 border border-augur-cyan/30 flex items-center justify-center text-augur-cyan shrink-0">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -548,7 +484,7 @@
       <!-- SYNC TELEMETRY BUTTON (Calls Live Modal Webhook) -->
       <button 
         id="btn-sync-telemetry" 
-        onclick="triggerModalSync()" 
+        data-action="triggerModalSync" 
         class="w-full py-3.5 rounded-2xl glass-card border border-augur-borderLight/80 active:scale-[0.98] transition-all flex items-center justify-center space-x-2 text-xs font-bold tracking-wider uppercase text-zinc-200 hover:text-white"
       >
         <svg id="sync-spinner" class="w-4 h-4 text-augur-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -581,7 +517,7 @@
           <div>
             <div class="flex items-center gap-1.5">
               <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Tonight's Target Need</span>
-              <button onclick="showExplanation('sleep_debt')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["sleep_debt"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
             </div>
             <div class="text-3xl font-black font-mono text-augur-cyan mt-0.5 leading-none" id="tab2-sleep-target">
               --h --m
@@ -618,7 +554,7 @@
           <div>
             <div class="flex items-center gap-1.5">
               <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Sleep Architecture</span>
-              <button onclick="showExplanation('sleep_score')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["sleep_score"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
             </div>
             <div class="flex items-baseline space-x-2 mt-0.5">
               <span id="tab2-sleep-dur" class="text-2xl font-black font-mono text-white">--h --m</span>
@@ -671,7 +607,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
             </svg>
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Autonomic Sleep Profile</span>
-            <button onclick="showExplanation('nocturnal_dip')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["nocturnal_dip"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="v2-sleep-curve-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
             AWAITING SYNC
@@ -690,7 +626,7 @@
           <div class="p-3 rounded-2xl bg-augur-cardInner border border-augur-border">
             <div class="flex items-center justify-between">
               <span class="text-[9px] text-zinc-500 uppercase block">Overnight HRV Slope</span>
-              <button onclick="showExplanation('hrv_slope')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["hrv_slope"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
             </div>
             <div class="flex items-baseline space-x-1 mt-0.5">
               <span id="v2-hrv-slope" class="text-xl font-black text-zinc-500">--</span>
@@ -726,7 +662,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
             </svg>
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Sleep Restoration & Restlessness</span>
-            <button onclick="showExplanation('sleep_restoration')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["sleep_restoration"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="v2-restoration-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
             AWAITING SYNC
@@ -758,22 +694,50 @@
         </p>
       </div>
 
-      <!-- FEATURE 7 (TAB 2): CIRCADIAN PERFORMANCE WINDOWS (24-HOUR CLOCK) -->
+      <!-- HRV STATUS: 7-day average vs your own normal range (replaces the fixed circadian windows) -->
       <div class="glass-card border border-augur-border rounded-3xl p-5 shadow-xl space-y-3">
         <div class="flex items-center justify-between">
-          <div class="flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 text-augur-yellow" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Circadian Performance Windows</span>
-            <button onclick="showExplanation('circadian_windows')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+          <div class="flex items-center space-x-2">
+            <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">HRV Status &middot; 7 days</span>
+            <button data-action="showExplanation" data-args='["hrv_status"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold" title="Explanation">?</button>
           </div>
-          <span class="text-[9px] font-mono text-zinc-500 uppercase">T_WAKE ANCHORED</span>
+          <span id="hrv-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">--</span>
         </div>
+        <div class="flex items-end justify-between">
+          <div>
+            <span id="hrv-status-avg" class="text-3xl font-black font-mono text-white">--</span>
+            <span class="text-xs text-zinc-500 font-mono">ms avg</span>
+          </div>
+          <div class="text-right text-[10px] font-mono text-zinc-400">
+            <span class="block">Your normal: <span id="hrv-status-range" class="text-zinc-200">--</span></span>
+            <span class="block">Day-to-day swing: <span id="hrv-status-cv" class="text-zinc-200">--</span></span>
+          </div>
+        </div>
+        <svg id="hrv-status-chart" class="w-full h-16" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <p id="hrv-status-text" class="text-[11px] text-zinc-400 leading-snug">Building your baseline (needs 3 weeks of HRV).</p>
+      </div>
 
-        <div id="v2-circadian-windows-list" class="space-y-2">
-          <!-- Populated by JavaScript -->
+      <!-- RESTING HR: 7-day average vs your own normal range -->
+      <div class="glass-card border border-augur-border rounded-3xl p-5 shadow-xl space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">Resting HR &middot; 7 days</span>
+            <button data-action="showExplanation" data-args='["rhr_status"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold" title="Explanation">?</button>
+          </div>
+          <span id="rhr-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">--</span>
         </div>
+        <div class="flex items-end justify-between">
+          <div>
+            <span id="rhr-status-avg" class="text-3xl font-black font-mono text-white">--</span>
+            <span class="text-xs text-zinc-500 font-mono">bpm avg</span>
+          </div>
+          <div class="text-right text-[10px] font-mono text-zinc-400">
+            <span class="block">Your normal: <span id="rhr-status-range" class="text-zinc-200">--</span></span>
+            <span class="block">vs normal: <span id="rhr-status-delta" class="text-zinc-200">--</span></span>
+          </div>
+        </div>
+        <svg id="rhr-status-chart" class="w-full h-16" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <p id="rhr-status-text" class="text-[11px] text-zinc-400 leading-snug">Building your baseline (needs 3 weeks of data).</p>
       </div>
 
       <!-- FEATURE 8 (TAB 2): SLEEP SCENARIO SIMULATOR & DEBT FORECAST -->
@@ -800,7 +764,7 @@
             max="600" 
             step="15" 
             value="450" 
-            oninput="updateSleepSimulator(this.value)"
+            data-input-action="updateSleepSimulator"
             class="w-full h-2 bg-augur-cardInner rounded-lg appearance-none cursor-pointer accent-augur-cyan border border-augur-border"
           />
           <div class="flex justify-between text-[8px] font-mono text-zinc-500 uppercase">
@@ -887,7 +851,7 @@
                 <td class="py-2.5 font-bold text-zinc-200">
                   <div class="flex items-center gap-1.5">
                     <span>HRV (rMSSD)</span>
-                    <button onclick="showExplanation('hrv')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
+                    <button data-action="showExplanation" data-args='["hrv"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
                   </div>
                 </td>
                 <td class="py-2.5 text-center font-black text-white" id="row-hrv-val">-- ms</td>
@@ -898,7 +862,7 @@
                 <td class="py-2.5 font-bold text-zinc-200">
                   <div class="flex items-center gap-1.5">
                     <span>Resting HR</span>
-                    <button onclick="showExplanation('rhr')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
+                    <button data-action="showExplanation" data-args='["rhr"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
                   </div>
                 </td>
                 <td class="py-2.5 text-center font-black text-white" id="row-rhr-val">-- bpm</td>
@@ -909,7 +873,7 @@
                 <td class="py-2.5 font-bold text-zinc-200">
                   <div class="flex items-center gap-1.5">
                     <span>Respiration</span>
-                    <button onclick="showExplanation('resp_rate')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
+                    <button data-action="showExplanation" data-args='["resp_rate"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
                   </div>
                 </td>
                 <td class="py-2.5 text-center font-black text-white" id="row-resp-val">-- brpm</td>
@@ -920,7 +884,7 @@
                 <td class="py-2.5 font-bold text-zinc-200">
                   <div class="flex items-center gap-1.5">
                     <span>Pulse Ox (SpO2)</span>
-                    <button onclick="showExplanation('spo2')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
+                    <button data-action="showExplanation" data-args='["spo2"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
                   </div>
                 </td>
                 <td class="py-2.5 text-center font-black text-white" id="row-spo2-val">--%</td>
@@ -963,7 +927,7 @@
           <div>
             <div class="flex items-center gap-1.5">
               <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">All-Day Strain</span>
-              <button onclick="showExplanation('day_strain')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["day_strain"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
             </div>
             <div class="flex items-baseline space-x-1.5 mt-0.5">
               <span id="tab3-strain-val" class="text-3xl font-black font-mono text-white">--</span>
@@ -1031,7 +995,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Chronic Strain Runway</span>
-            <button onclick="showExplanation('chronic_strain_debt')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["chronic_strain_debt"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="v2-runway-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
             AWAITING SYNC
@@ -1077,7 +1041,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
             </svg>
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Workout Feed</span>
-            <button onclick="showExplanation('hrr')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["hrr"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="tab3-feed-count" class="text-[9px] font-mono text-zinc-500 uppercase">Loading Workouts...</span>
         </div>
@@ -1098,9 +1062,9 @@
           <p class="text-[10px] font-mono tracking-wider text-zinc-400 uppercase">Behavior & Long-Term Intelligence</p>
         </div>
         <div class="flex items-center p-1 rounded-xl bg-augur-cardInner border border-augur-border font-mono text-[10px]">
-          <button onclick="setGlobalTimeRange(7)" id="tab4-range-7" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition-all">7D</button>
-          <button onclick="setGlobalTimeRange(30)" id="tab4-range-30" class="px-2.5 py-1 rounded-lg bg-augur-green text-black font-bold transition-all shadow-sm">30D</button>
-          <button onclick="setGlobalTimeRange(90)" id="tab4-range-90" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition-all">90D</button>
+          <button data-action="setGlobalTimeRange" data-args='[7]' id="tab4-range-7" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition-all">7D</button>
+          <button data-action="setGlobalTimeRange" data-args='[30]' id="tab4-range-30" class="px-2.5 py-1 rounded-lg bg-augur-green text-black font-bold transition-all shadow-sm">30D</button>
+          <button data-action="setGlobalTimeRange" data-args='[90]' id="tab4-range-90" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition-all">90D</button>
         </div>
       </div>
 
@@ -1115,7 +1079,7 @@
                 </svg>
                 <span id="habit-engine-title">Habit Correlation Engine (Past 60 Days)</span>
               </span>
-              <button onclick="showExplanation('habit_correlations')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["habit_correlations"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
             </div>
             <span class="text-[10px] text-zinc-400 block mt-0.5">Statistical impact on recovery and sleep architecture</span>
           </div>
@@ -1141,7 +1105,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
             </svg>
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Alcohol Clearance & Sympathetic Delay</span>
-            <button onclick="showExplanation('alcohol_latency')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["alcohol_latency"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="v2-alcohol-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
             AWAITING SYNC
@@ -1166,86 +1130,43 @@
         </p>
       </div>
 
-      <!-- FEATURE 14 (TAB 4): INTERACTIVE CAFFEINE HALF-LIFE DEPLETION SIMULATOR -->
-      <div class="glass-card border border-augur-border rounded-3xl p-5 shadow-xl space-y-3.5">
+      <!-- FITNESS / FATIGUE / FORM from Garmin training load (replaces the caffeine simulator) -->
+      <div class="glass-card border border-augur-border rounded-3xl p-5 shadow-xl space-y-3">
         <div class="flex items-center justify-between">
-          <div class="flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Caffeine Depletion Curve (t½ = 5.0h)</span>
-            <button onclick="showExplanation('caffeine_clearance')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+          <div class="flex items-center space-x-2">
+            <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">Fitness &middot; Fatigue &middot; Form</span>
+            <button data-action="showExplanation" data-args='["training_load"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold" title="Explanation">?</button>
           </div>
-          <span id="v2-caffeine-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
-            NO INTAKE
-          </span>
+          <span id="load-zone-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">--</span>
         </div>
-
-        <!-- Interactive Stepper Controls -->
-        <div class="p-3 rounded-2xl bg-augur-cardInner border border-augur-border/80 space-y-2.5">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
+            <span class="text-[9px] font-mono uppercase text-zinc-500 block">Fitness</span>
+            <span id="load-ctl" class="text-lg font-black font-mono text-augur-green">--</span>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
+            <span class="text-[9px] font-mono uppercase text-zinc-500 block">Fatigue</span>
+            <span id="load-atl" class="text-lg font-black font-mono text-amber-300">--</span>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
+            <span class="text-[9px] font-mono uppercase text-zinc-500 block">Form</span>
+            <span id="load-tsb" class="text-lg font-black font-mono text-white">--</span>
+          </div>
+        </div>
+        <svg id="load-chart" class="w-full h-20" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="flex justify-between text-[10px] font-mono text-zinc-500 uppercase px-1">
+          <span class="text-augur-green">Fitness (42 d)</span><span class="text-amber-300">Fatigue (7 d)</span><span>Last 60 days</span>
+        </div>
+        <p id="load-text" class="text-[11px] text-zinc-400 leading-snug">Needs Garmin training load from your workouts.</p>
+        <div id="race-box" class="hidden p-3 rounded-2xl bg-augur-cardInner border border-augur-border space-y-1.5">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-bold text-zinc-400 uppercase font-mono">Coffee / Caffeine Intake</span>
-            <span id="caff-mg-display" class="text-xs font-black font-mono text-amber-400">190 mg total</span>
+            <span id="race-title" class="text-xs font-bold text-white">Race</span>
+            <span id="race-days" class="text-[10px] font-mono text-augur-cyan uppercase"></span>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <!-- Cups Stepper -->
-            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-black/40 border border-augur-border">
-              <button onclick="adjustCaffeineCups(-1)" class="w-6 h-6 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-white flex items-center justify-center font-mono font-black text-xs transition-all focus:outline-none" title="Decrease cups">-</button>
-              <span id="caff-cups-val" class="font-mono text-xs font-black text-white">2 cups</span>
-              <button onclick="adjustCaffeineCups(1)" class="w-6 h-6 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-white flex items-center justify-center font-mono font-black text-xs transition-all focus:outline-none" title="Increase cups">+</button>
-            </div>
-            <!-- Intake Time Dropdown -->
-            <div class="flex items-center px-2 py-1.5 rounded-xl bg-black/40 border border-augur-border">
-              <span class="text-[9px] font-mono text-zinc-500 mr-1.5 uppercase">Last Cup:</span>
-              <select id="caff-hour-select" onchange="onCaffeineHourChanged(this.value)" class="bg-transparent font-mono text-xs font-black text-white focus:outline-none cursor-pointer w-full text-right">
-                <option value="07:00" class="bg-zinc-900 text-white">07:00 AM</option>
-                <option value="08:00" class="bg-zinc-900 text-white">08:00 AM</option>
-                <option value="09:00" class="bg-zinc-900 text-white">09:00 AM</option>
-                <option value="10:00" class="bg-zinc-900 text-white">10:00 AM</option>
-                <option value="11:00" class="bg-zinc-900 text-white">11:00 AM</option>
-                <option value="12:00" class="bg-zinc-900 text-white">12:00 PM</option>
-                <option value="13:00" class="bg-zinc-900 text-white">01:00 PM</option>
-                <option value="14:00" class="bg-zinc-900 text-white" selected>02:00 PM</option>
-                <option value="15:00" class="bg-zinc-900 text-white">03:00 PM</option>
-                <option value="16:00" class="bg-zinc-900 text-white">04:00 PM</option>
-                <option value="17:00" class="bg-zinc-900 text-white">05:00 PM</option>
-                <option value="18:00" class="bg-zinc-900 text-white">06:00 PM</option>
-                <option value="19:00" class="bg-zinc-900 text-white">07:00 PM</option>
-                <option value="20:00" class="bg-zinc-900 text-white">08:00 PM</option>
-              </select>
-            </div>
-          </div>
+          <div class="flex items-center justify-between text-[11px]"><span class="text-zinc-400">Keep training as usual</span><span id="race-keep" class="font-mono text-zinc-200">--</span></div>
+          <div class="flex items-center justify-between text-[11px]"><span class="text-zinc-400">Taper the last 7 days (half load)</span><span id="race-taper" class="font-mono text-augur-green">--</span></div>
+          <p id="race-tip" class="text-[10px] text-zinc-500 leading-snug"></p>
         </div>
-
-        <!-- Telemetry Stats Grid -->
-        <div class="grid grid-cols-3 gap-2 font-mono text-center">
-          <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
-            <span class="text-[8px] text-zinc-500 uppercase block">Initial Dose</span>
-            <span id="v2-caff-initial" class="text-sm font-black text-white block mt-0.5">-- mg</span>
-          </div>
-          <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
-            <span class="text-[8px] text-zinc-500 uppercase block">Intake Time</span>
-            <span id="v2-caff-time" class="text-sm font-black text-zinc-300 block mt-0.5">--:--</span>
-          </div>
-          <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
-            <span class="text-[8px] text-zinc-500 uppercase block">Bedtime Residual</span>
-            <span id="v2-caff-bedtime" class="text-sm font-black text-zinc-500 block mt-0.5">-- mg</span>
-          </div>
-        </div>
-
-        <!-- SVG Exponential Decay Curve -->
-        <div class="h-20 w-full bg-augur-cardInner rounded-2xl border border-augur-border p-2 relative overflow-hidden">
-          <svg id="v2-caff-svg" class="w-full h-full" viewBox="0 0 300 50" preserveAspectRatio="none">
-            <line x1="0" y1="35" x2="300" y2="35" stroke="#F43F5E" stroke-width="1" stroke-dasharray="3,3" />
-            <path id="v2-caff-curve-path" d="M 0,5 Q 120,30 300,42" fill="none" stroke="#FFB800" stroke-width="2.5" stroke-linecap="round" />
-            <circle id="v2-caff-bedtime-dot" cx="295" cy="42" r="3.5" fill="#00E599" stroke="#fff" stroke-width="1" />
-          </svg>
-          <div class="absolute bottom-1 right-2 text-[8px] font-mono text-rose-400">25mg Sleep Disruption Threshold</div>
-        </div>
-
-        <p id="v2-caff-advice" class="text-[10px] text-zinc-400 leading-snug font-sans">
-          Concentrations exceeding 25mg at lights-out competitively antagonize A1 and A2A adenosine receptors, fragmenting deep slow-wave sleep.
-        </p>
       </div>
 
       <!-- 2. STRAIN VS. RECOVERY BALANCE (4-QUADRANT SCATTER PLOT) -->
@@ -1254,7 +1175,7 @@
           <div>
             <div class="flex items-center gap-1.5">
               <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Strain vs. Recovery Balance</span>
-              <button onclick="showExplanation('strain_recovery_balance')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["strain_recovery_balance"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
             </div>
             <div class="text-sm font-black font-mono text-white mt-0.5" id="balance-quadrant-title">
               Strain vs. Recovery Balance
@@ -1307,80 +1228,6 @@
         </div>
       </div>
 
-      <!-- 3. CARDIOVASCULAR BIOLOGICAL AGE CARD -->
-      <div class="glass-card border border-augur-border rounded-3xl p-5 shadow-xl space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Cardiovascular Age</span>
-              <button onclick="showExplanation('cardiovascular_age')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
-            </div>
-            <div class="flex items-baseline space-x-2 mt-0.5">
-              <span id="bio-age-val" class="text-3xl font-black font-mono text-zinc-500">--</span>
-              <span class="text-xs font-mono text-zinc-500">years biological</span>
-            </div>
-          </div>
-          <div class="text-right">
-            <span class="text-[9px] font-mono text-zinc-500 uppercase block">Calendar Age</span>
-            <span id="calendar-age-val" class="text-sm font-black font-mono text-zinc-300">-- yrs</span>
-            <span id="bio-age-delta-badge" class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-zinc-800 text-zinc-400 border border-zinc-700 inline-block mt-0.5">
-              -- yrs
-            </span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-augur-border/60 font-mono text-xs">
-          <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border/60">
-            <span class="text-[9px] text-zinc-500 uppercase block">VO2 Max (Aerobic Power)</span>
-            <span id="bio-vo2-val" class="text-sm font-bold text-white block mt-0.5">-- ml/kg/min</span>
-            <span class="text-[9px] text-zinc-500">Aerobic Fitness</span>
-          </div>
-          <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border/60">
-            <span class="text-[9px] text-zinc-500 uppercase block">Baseline RHR Floor</span>
-            <span id="bio-rhr-val" class="text-sm font-bold text-white block mt-0.5">-- bpm</span>
-            <span class="text-[9px] text-zinc-500">Stroke Volume</span>
-          </div>
-        </div>
-
-        <p class="text-[10px] text-zinc-500 leading-snug font-sans">
-          Jackson et al. / HUNT study regression: ΔAge = (VO2Max - Expected) / 0.37 + (50 - RHR) / 5. Clamped at 18.0 minimum.
-        </p>
-      </div>
-
-
-
-      <!-- FEATURE 16 (TAB 4): WEATHER & AMBIENT TEMPERATURE OVERLAY -->
-      <div class="glass-card border border-augur-border rounded-3xl p-5 shadow-xl space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h10a4 4 0 004-4M3 9a4 4 0 014-4h10a4 4 0 014 4" />
-            </svg>
-            <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Sleep Thermal Environment</span>
-            <button onclick="showExplanation('sleep_thermal')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
-          </div>
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-augur-cyan/10 text-augur-cyan border border-augur-cyan/30">
-            r = -0.42
-          </span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 font-mono">
-          <div class="p-3 rounded-2xl bg-augur-cardInner border border-augur-border">
-            <span class="text-[9px] text-zinc-500 uppercase block">Optimal Bedroom Temp</span>
-            <span class="text-base font-black text-white block mt-0.5">17.0 – 19.5 °C</span>
-            <span class="text-[9px] text-augur-green">Peak REM & Deep Slow-Wave</span>
-          </div>
-          <div class="p-3 rounded-2xl bg-augur-cardInner border border-augur-border">
-            <span class="text-[9px] text-zinc-500 uppercase block">Optimal Humidity</span>
-            <span class="text-base font-black text-zinc-200 block mt-0.5">45 – 55%</span>
-            <span class="text-[9px] text-zinc-500">Airway Decongestion</span>
-          </div>
-        </div>
-
-        <p class="text-[10px] text-zinc-400 leading-snug font-sans">
-          Strong negative correlation between nighttime room warmth and sleep efficiency. Sleep efficiency drops by ~3.2% for every 1.5°C above 20°C.
-        </p>
-      </div>
     </main>
 
     <!-- ================================================================= -->
@@ -1396,9 +1243,9 @@
         </div>
         <!-- Time Range Selector -->
         <div class="flex items-center p-1 rounded-xl bg-augur-cardInner border border-augur-border font-mono text-[10px]">
-          <button onclick="setGlobalTimeRange(7)" id="tab5-range-7" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition-all">7D</button>
-          <button onclick="setGlobalTimeRange(30)" id="tab5-range-30" class="px-2.5 py-1 rounded-lg bg-augur-green text-black font-bold transition-all shadow-sm">30D</button>
-          <button onclick="setGlobalTimeRange(90)" id="tab5-range-90" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition-all">90D</button>
+          <button data-action="setGlobalTimeRange" data-args='[7]' id="tab5-range-7" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition-all">7D</button>
+          <button data-action="setGlobalTimeRange" data-args='[30]' id="tab5-range-30" class="px-2.5 py-1 rounded-lg bg-augur-green text-black font-bold transition-all shadow-sm">30D</button>
+          <button data-action="setGlobalTimeRange" data-args='[90]' id="tab5-range-90" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white transition-all">90D</button>
         </div>
       </div>
 
@@ -1410,7 +1257,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Acute-to-Chronic Workload Ratio (ACWR)</span>
-            <button onclick="showExplanation('acwr')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["acwr"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="v2-acwr-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
             AWAITING SYNC
@@ -1449,7 +1296,7 @@
           <div class="flex items-center justify-between font-mono">
             <div class="flex items-center gap-1.5">
               <span class="text-[9px] text-zinc-400 uppercase font-bold">Foster's Training Monotony & Strain</span>
-              <button onclick="showExplanation('training_monotony')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["training_monotony"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
             </div>
             <span id="v2-monotony-badge" class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-zinc-800 text-zinc-400 border border-zinc-700">
               AWAITING SYNC
@@ -1478,7 +1325,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
             </svg>
             <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Cardiovascular Load Polarization (80/20)</span>
-            <button onclick="showExplanation('load_polarization')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["load_polarization"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span id="v2-polar-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
             AWAITING SYNC
@@ -1513,7 +1360,7 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
               <span class="text-[9px] font-mono text-zinc-400 uppercase font-bold">Daytime Autonomic Stress Balance</span>
-              <button onclick="showExplanation('daytime_stress')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
+              <button data-action="showExplanation" data-args='["daytime_stress"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button>
             </div>
             <span id="v2-stress-balance-badge" class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-zinc-800 text-zinc-400 border border-zinc-700">
               AWAITING SYNC
@@ -1540,7 +1387,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">Overnight HRV (rMSSD)</span>
-            <button onclick="showExplanation('hrv')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["hrv"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span class="text-xs font-mono font-bold text-augur-green" id="analytics-hrv-readout">Latest: -- ms | Mean: -- ms</span>
         </div>
@@ -1564,7 +1411,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">Resting Heart Rate (RHR)</span>
-            <button onclick="showExplanation('rhr')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["rhr"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span class="text-xs font-mono font-bold text-zinc-200" id="analytics-rhr-readout">Latest: -- bpm | Mean: -- bpm | Floor: -- bpm</span>
         </div>
@@ -1587,7 +1434,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">Sleep Duration vs. Need</span>
-            <button onclick="showExplanation('sleep_score')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["sleep_score"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span class="text-xs font-mono font-bold text-augur-cyan" id="analytics-sleep-readout">Avg: --h --m / Need: --h --m</span>
         </div>
@@ -1612,7 +1459,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">Daily Strain History (0–21)</span>
-            <button onclick="showExplanation('day_strain')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["day_strain"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span class="text-xs font-mono font-bold text-blue-400" id="analytics-strain-readout">30d Avg Strain: -- / 21.0</span>
         </div>
@@ -1634,7 +1481,7 @@
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="text-xs font-bold tracking-widest text-zinc-400 uppercase">Respiration & Pulse Ox (SpO2)</span>
-            <button onclick="showExplanation('resp_rate')" class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
+            <button data-action="showExplanation" data-args='["resp_rate"]' class="w-4 h-4 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center text-[9px] font-bold transition-all focus:outline-none" title="Explanation">?</button>
           </div>
           <span class="text-xs font-mono font-bold text-white" id="analytics-vitals-readout">RPM: -- br/min | SpO2: --%</span>
         </div>
@@ -1653,52 +1500,128 @@
       </div>
     </main>
 
-    <!-- BOTTOM NAVIGATION BAR (5 Professional Tabs) - Compact & Sleek -->
-    <nav class="bottom-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto glass-card border-t border-augur-border/80 px-4 flex justify-between items-center z-40 backdrop-blur-2xl bg-augur-bg/95">
-      <!-- Tab 1: Today -->
-      <button onclick="switchTab('today')" id="nav-today" class="flex flex-col items-center py-1 text-augur-green transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <!-- ================================================================= -->
+    <!-- TAB 6: FUEL (food log, optional: enable in Settings) -->
+    <!-- ================================================================= -->
+    <main id="tab-fuel" class="hidden flex-1 px-4 py-3 pb-16 space-y-3.5 overflow-y-auto">
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h2 class="text-sm font-black tracking-widest text-white uppercase">Fuel</h2>
+          <p id="fuel-date-label" class="text-[10px] font-mono tracking-wider text-zinc-400 uppercase"></p>
+        </div>
+        <span id="fuel-day-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">Easy day</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
+          <span class="text-[9px] font-mono uppercase text-zinc-500 block">Eaten</span>
+          <span id="fuel-eaten" class="text-lg font-black text-white font-mono">0</span>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
+          <span id="fuel-burned-label" class="text-[9px] font-mono uppercase text-zinc-500 block">Burned</span>
+          <span id="fuel-burned" class="text-lg font-black text-white font-mono">--</span>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-augur-cardInner border border-augur-border">
+          <span class="text-[9px] font-mono uppercase text-zinc-500 block">Balance</span>
+          <span id="fuel-balance" class="text-lg font-black text-amber-300 font-mono">--</span>
+        </div>
+      </div>
+
+      <div class="glass-card border border-augur-border rounded-2xl p-3 space-y-1.5">
+        <div class="flex items-center justify-between text-[10px] font-mono">
+          <span class="text-zinc-500 uppercase">Carbs / refuel target</span>
+          <span id="fuel-carbs" class="text-zinc-200">0 g</span>
+        </div>
+        <div id="fuel-carb-bar-wrap" class="hidden h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+          <div id="fuel-carb-bar" class="h-full bg-augur-green rounded-full transition-all" style="width:0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[10px] font-mono">
+          <span class="text-zinc-500 uppercase">Protein / fat</span>
+          <span class="text-zinc-200"><span id="fuel-protein">0 g</span> / <span id="fuel-fat">0 g</span></span>
+        </div>
+      </div>
+
+      <div id="fuel-message" class="hidden"></div>
+
+      <div id="fuel-meals" class="space-y-2"></div>
+
+      <div class="glass-card border border-augur-border rounded-2xl p-3 space-y-2.5">
+        <!-- Mode switch: describe in words (AI) or enter numbers yourself -->
+        <div class="flex items-center p-1 rounded-xl bg-augur-cardInner border border-augur-border font-mono text-[10px]">
+          <button id="fuel-mode-describe" data-action="setFuelMode" data-args='["describe"]' class="flex-1 px-2.5 py-1.5 rounded-lg bg-augur-green text-black font-bold transition-all">Describe</button>
+          <button id="fuel-mode-manual" data-action="setFuelMode" data-args='["manual"]' class="flex-1 px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-white transition-all">Manual</button>
+        </div>
+
+        <div id="fuel-describe-panel" class="space-y-2">
+          <textarea id="fuel-input" rows="2" maxlength="500" placeholder="I ate a good plate of spaghetti, a banana and 1 small yoghurt"
+            class="w-full bg-augur-cardInner border border-augur-border rounded-2xl px-3.5 py-3 text-xs text-white placeholder-zinc-600 focus:border-augur-green focus:outline-none resize-none" style="user-select:text;-webkit-user-select:text"></textarea>
+          <button id="btn-log-meal" data-action="submitMeal" class="w-full py-3.5 bg-augur-green active:scale-[0.98] text-black text-xs font-black uppercase tracking-wider rounded-2xl transition-all shadow-lg shadow-augur-green/20">Log meal</button>
+          <p class="text-[9px] text-zinc-600 text-center">Rough estimates by AI (falls back to a built-in food list when offline). Tip: use the keyboard microphone to speak it. Add "450 kcal" after any food to use your own number.</p>
+        </div>
+
+        <div id="fuel-manual-panel" class="hidden space-y-2">
+          <input id="fuel-manual-name" type="text" maxlength="80" placeholder="What was it? (optional)" autocomplete="off"
+            class="w-full bg-augur-cardInner border border-augur-border rounded-xl px-3.5 py-3 text-xs text-white placeholder-zinc-600 focus:border-augur-green focus:outline-none" style="user-select:text;-webkit-user-select:text">
+          <div class="grid grid-cols-2 gap-2">
+            <label class="space-y-1"><span class="text-[9px] font-mono uppercase text-zinc-500 block">Calories (kcal)</span>
+              <input id="fuel-manual-kcal" type="number" inputmode="decimal" min="1" max="3000" placeholder="e.g. 450"
+                class="w-full bg-augur-cardInner border border-augur-border rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-600 focus:border-augur-green focus:outline-none" style="user-select:text;-webkit-user-select:text"></label>
+            <label class="space-y-1"><span class="text-[9px] font-mono uppercase text-zinc-500 block">Carbs (g)</span>
+              <input id="fuel-manual-carbs" type="number" inputmode="decimal" min="0" max="400" placeholder="optional"
+                class="w-full bg-augur-cardInner border border-augur-border rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-600 focus:border-augur-green focus:outline-none" style="user-select:text;-webkit-user-select:text"></label>
+            <label class="space-y-1"><span class="text-[9px] font-mono uppercase text-zinc-500 block">Protein (g)</span>
+              <input id="fuel-manual-protein" type="number" inputmode="decimal" min="0" max="400" placeholder="optional"
+                class="w-full bg-augur-cardInner border border-augur-border rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-600 focus:border-augur-green focus:outline-none" style="user-select:text;-webkit-user-select:text"></label>
+            <label class="space-y-1"><span class="text-[9px] font-mono uppercase text-zinc-500 block">Fat (g)</span>
+              <input id="fuel-manual-fat" type="number" inputmode="decimal" min="0" max="400" placeholder="optional"
+                class="w-full bg-augur-cardInner border border-augur-border rounded-xl px-3 py-2.5 text-xs text-white placeholder-zinc-600 focus:border-augur-green focus:outline-none" style="user-select:text;-webkit-user-select:text"></label>
+          </div>
+          <button id="btn-log-manual" data-action="submitManualMeal" class="w-full py-3.5 bg-augur-green active:scale-[0.98] text-black text-xs font-black uppercase tracking-wider rounded-2xl transition-all shadow-lg shadow-augur-green/20">Add food</button>
+          <p class="text-[9px] text-zinc-600 text-center">Only calories are required. Great for labels, gels and bars. Works offline of the AI.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM TAB BAR: full width, frosted, big targets, clears the iPhone home indicator -->
+    <nav class="bottom-nav" aria-label="Sections">
+      <div class="nav-inner">
+        <button data-action="switchTab" data-args='["today"]' id="nav-today" class="nav-btn" aria-current="page">
+          <svg  fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
         </svg>
-        <span class="text-[10px] font-semibold tracking-wide uppercase mt-0.5">Today</span>
-        <span class="w-1 h-1 rounded-full bg-augur-green mt-0.5"></span>
-      </button>
-
-      <!-- Tab 2: Sleep -->
-      <button onclick="switchTab('sleep')" id="nav-sleep" class="flex flex-col items-center py-1 text-zinc-500 hover:text-zinc-300 transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <span>Today</span>
+        </button>
+        <button data-action="switchTab" data-args='["sleep"]' id="nav-sleep" class="nav-btn">
+          <svg  fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
         </svg>
-        <span class="text-[10px] font-semibold tracking-wide uppercase mt-0.5">Sleep</span>
-        <span class="w-1 h-1 rounded-full bg-transparent mt-0.5"></span>
-      </button>
-
-      <!-- Tab 3: Strain -->
-      <button onclick="switchTab('strain')" id="nav-strain" class="flex flex-col items-center py-1 text-zinc-500 hover:text-zinc-300 transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <span>Sleep</span>
+        </button>
+        <button data-action="switchTab" data-args='["strain"]' id="nav-strain" class="nav-btn">
+          <svg  fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
         </svg>
-        <span class="text-[10px] font-semibold tracking-wide uppercase mt-0.5">Strain</span>
-        <span class="w-1 h-1 rounded-full bg-transparent mt-0.5"></span>
-      </button>
-
-      <!-- Tab 4: Insights -->
-      <button onclick="switchTab('trends')" id="nav-trends" class="flex flex-col items-center py-1 text-zinc-500 hover:text-zinc-300 transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <span>Strain</span>
+        </button>
+        <button data-action="switchTab" data-args='["trends"]' id="nav-trends" class="nav-btn">
+          <svg  fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
         </svg>
-        <span class="text-[10px] font-semibold tracking-wide uppercase mt-0.5">Insights</span>
-        <span class="w-1 h-1 rounded-full bg-transparent mt-0.5"></span>
-      </button>
-
-      <!-- Tab 5: Analytics -->
-      <button onclick="switchTab('analytics')" id="nav-analytics" class="flex flex-col items-center py-1 text-zinc-500 hover:text-zinc-300 transition-colors">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <span>Insights</span>
+        </button>
+        <button data-action="switchTab" data-args='["analytics"]' id="nav-analytics" class="nav-btn">
+          <svg  fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
-        <span class="text-[10px] font-semibold tracking-wide uppercase mt-0.5">Analytics</span>
-        <span class="w-1 h-1 rounded-full bg-transparent mt-0.5"></span>
-      </button>
+          <span>Analytics</span>
+        </button>
+        <button data-action="switchTab" data-args='["fuel"]' id="nav-fuel" class="nav-btn hidden">
+          <svg  fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+          <span>Fuel</span>
+        </button>
+      </div>
     </nav>
 
   </div>
@@ -1706,13 +1629,13 @@
   <!-- ================================================================= -->
   <!-- SETTINGS & DIAGNOSTICS FULL SCREEN SLIDE-UP MODAL -->
   <!-- ================================================================= -->
-  <div id="settings-modal" onclick="if(event.target===this)closeSettingsModal()" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden flex flex-col justify-end items-center px-0 sm:px-4">
+  <div id="settings-modal" data-action="closeSettingsModal" data-backdrop class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden flex flex-col justify-end items-center px-0 sm:px-4">
     <div class="glass-card border-t border-augur-border rounded-t-3xl p-5 sm:p-6 w-full max-w-md mx-auto space-y-5 max-h-[90vh] overflow-y-auto overflow-x-hidden animate-in slide-in-from-bottom duration-300">
       
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-3 border-b border-augur-border">
         <div class="flex items-center space-x-2">
-          <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-xl bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-300 hover:text-white">
+          <button data-action="closeSettingsModal" class="w-8 h-8 rounded-xl bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-300 hover:text-white">
             ←
           </button>
           <h3 class="text-sm font-black uppercase tracking-wider text-white">Settings & Diagnostics</h3>
@@ -1778,14 +1701,31 @@
               <option value="0.50">Aggressive (50% / night)</option>
             </select>
           </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-zinc-400 shrink-0">Next race</span>
+            <input type="text" id="setting-race-name" maxlength="40" placeholder="e.g. Ronde van Vlaanderen" class="bg-augur-card border border-augur-border text-xs rounded-lg px-2 py-1 text-white outline-none min-w-0 flex-1" style="user-select:text;-webkit-user-select:text" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-zinc-400 shrink-0">Race date</span>
+            <input type="date" id="setting-race-date" class="bg-augur-card border border-augur-border text-xs rounded-lg px-2 py-1 text-white outline-none font-mono shrink-0" />
+          </div>
         </div>
       </div>
+
+      <!-- FUEL TAB TOGGLE (paused by default) -->
+      <label class="flex items-center justify-between p-3 rounded-2xl bg-augur-cardInner border border-augur-border cursor-pointer">
+        <div>
+          <span class="text-xs font-bold text-zinc-200 block">Show Fuel tab</span>
+          <span class="text-[9px] text-zinc-500 font-normal">Food log for hard training days. Off until you want it.</span>
+        </div>
+        <input type="checkbox" id="setting-fuel-tab" data-change-action="toggleFuelTab" class="w-5 h-5 accent-augur-green rounded">
+      </label>
 
       <!-- 3. NOTIFICATIONS -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10px] font-bold tracking-widest text-zinc-400 uppercase block truncate">Notifications (Brussels)</span>
-          <button onclick="triggerTestNotification()" id="btn-test-notif" class="shrink-0 px-2.5 py-1 rounded-lg bg-augur-card border border-augur-borderLight text-xs font-bold font-mono text-augur-green hover:bg-augur-green hover:text-black transition-all">
+          <button data-action="triggerTestNotification" id="btn-test-notif" class="shrink-0 px-2.5 py-1 rounded-lg bg-augur-card border border-augur-borderLight text-xs font-bold font-mono text-augur-green hover:bg-augur-green hover:text-black transition-all">
             Send Test Push
           </button>
         </div>
@@ -1797,7 +1737,7 @@
               <span class="block font-semibold text-white truncate">iPhone Lock-Screen Alerts</span>
               <span id="onesignal-sub-status" class="text-[11px] font-mono text-zinc-400 truncate block">Tap to authorize alerts</span>
             </div>
-            <button onclick="subscribeOneSignal()" id="btn-onesignal-subscribe" class="shrink-0 px-3 py-1.5 rounded-xl bg-augur-green text-black font-bold font-mono text-xs hover:opacity-90 active:scale-95 transition-all">
+            <button data-action="subscribeOneSignal" id="btn-onesignal-subscribe" class="shrink-0 px-3 py-1.5 rounded-xl bg-augur-green text-black font-bold font-mono text-xs hover:opacity-90 active:scale-95 transition-all">
               Enable Push
             </button>
           </div>
@@ -1850,14 +1790,14 @@
             <span class="text-augur-green font-bold">ACTIVE (±1.5σ)</span>
           </div>
           <div class="pt-2 border-t border-augur-border">
-            <button onclick="handleSignOut()" class="w-full py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-xl text-center font-bold tracking-wide transition-colors">
+            <button data-action="handleSignOut" class="w-full py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 rounded-xl text-center font-bold tracking-wide transition-colors">
               Sign Out
             </button>
           </div>
         </div>
       </div>
 
-      <button onclick="saveSettings()" id="btn-save-settings" class="w-full py-3.5 bg-augur-green active:scale-[0.98] text-black text-xs font-black uppercase tracking-wider rounded-2xl transition-all shadow-lg shadow-augur-green/20">
+      <button data-action="saveSettings" id="btn-save-settings" class="w-full py-3.5 bg-augur-green active:scale-[0.98] text-black text-xs font-black uppercase tracking-wider rounded-2xl transition-all shadow-lg shadow-augur-green/20">
         Save & Apply Settings
       </button>
 
@@ -1865,14 +1805,14 @@
   </div>
 
   <!-- DAILY HABIT LOGGING MODAL SHEET -->
-  <div id="habit-modal" onclick="if(event.target===this)closeHabitModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex flex-col justify-end items-center px-0 sm:px-4">
+  <div id="habit-modal" data-action="closeHabitModal" data-backdrop class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex flex-col justify-end items-center px-0 sm:px-4">
     <div class="glass-card border-t border-augur-border rounded-t-3xl p-5 sm:p-6 w-full max-w-md mx-auto space-y-4 animate-in slide-in-from-bottom duration-300 overflow-x-hidden">
       <div class="flex items-center justify-between pb-2 border-b border-augur-border">
         <div>
           <h3 class="text-sm font-black uppercase tracking-wider text-white">Log Yesterday's Habits</h3>
           <p id="habit-modal-date" class="text-[10px] font-mono text-zinc-400">Targeting overnight recovery impact</p>
         </div>
-        <button onclick="closeHabitModal()" class="w-7 h-7 rounded-full bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-400 hover:text-white">
+        <button data-action="closeHabitModal" class="w-7 h-7 rounded-full bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-400 hover:text-white">
           ✕
         </button>
       </div>
@@ -1918,7 +1858,7 @@
 
       <button 
         id="btn-save-habits" 
-        onclick="saveHabitLog()" 
+        data-action="saveHabitLog" 
         class="w-full py-3.5 bg-augur-green active:scale-[0.98] text-black text-xs font-black uppercase tracking-wider rounded-2xl transition-all shadow-lg shadow-augur-green/20"
       >
         Save Yesterday's Habits
@@ -1927,7 +1867,7 @@
   </div>
 
   <!-- CLINICAL VITALS & BIOMARKER DIAGNOSTIC MODAL SHEET -->
-  <div id="vitals-modal" onclick="if(event.target===this)closeVitalsModal()" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex flex-col justify-end items-center px-0 sm:px-4">
+  <div id="vitals-modal" data-action="closeVitalsModal" data-backdrop class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex flex-col justify-end items-center px-0 sm:px-4">
     <div class="glass-card border-t border-augur-border rounded-t-3xl p-5 sm:p-6 w-full max-w-md mx-auto space-y-4 animate-in slide-in-from-bottom duration-300 max-h-[88vh] flex flex-col justify-between overflow-x-hidden">
       
       <!-- Modal Header -->
@@ -1941,7 +1881,7 @@
           </div>
           <p id="vitals-modal-date" class="text-[10px] font-mono text-zinc-400 mt-0.5">Trailing 30-day statistical envelope (μ ± 1.5σ)</p>
         </div>
-        <button onclick="closeVitalsModal()" class="w-7 h-7 rounded-full bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-400 hover:text-white transition-colors" title="Close">
+        <button data-action="closeVitalsModal" class="w-7 h-7 rounded-full bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-400 hover:text-white transition-colors" title="Close">
           ✕
         </button>
       </div>
@@ -2043,7 +1983,7 @@
       </div>
 
       <button 
-        onclick="closeVitalsModal()" 
+        data-action="closeVitalsModal" 
         class="w-full py-3 bg-augur-card border border-augur-borderLight/80 hover:bg-zinc-800 active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider rounded-2xl transition-all shadow-md mt-2"
       >
         Done
@@ -2052,7 +1992,7 @@
   </div>
 
   <!-- SPORTS SCIENCE & RECOVERY INTELLIGENCE EXPLANATION MODAL -->
-  <div id="explanation-modal" onclick="if(event.target===this)closeExplanationModal()" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex flex-col justify-end sm:justify-center items-center px-0 sm:px-4">
+  <div id="explanation-modal" data-action="closeExplanationModal" data-backdrop class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex flex-col justify-end sm:justify-center items-center px-0 sm:px-4">
     <div class="glass-card border-t sm:border border-augur-border rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 w-full max-w-md mx-auto space-y-4 animate-in slide-in-from-bottom duration-300 max-h-[88vh] flex flex-col justify-between overflow-x-hidden">
       
       <!-- Modal Header -->
@@ -2061,7 +2001,7 @@
           <span id="exp-category" class="text-[9px] font-mono font-bold uppercase tracking-wider text-augur-cyan block">CATEGORY</span>
           <h3 id="exp-title" class="text-sm font-black uppercase tracking-wider text-white mt-0.5">Feature Overview</h3>
         </div>
-        <button onclick="closeExplanationModal()" class="w-7 h-7 rounded-full bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-400 hover:text-white transition-colors" title="Close">
+        <button data-action="closeExplanationModal" class="w-7 h-7 rounded-full bg-augur-cardInner border border-augur-border flex items-center justify-center text-zinc-400 hover:text-white transition-colors" title="Close">
           ✕
         </button>
       </div>
@@ -2089,7 +2029,7 @@
 
       <!-- Action Button -->
       <button 
-        onclick="closeExplanationModal()" 
+        data-action="closeExplanationModal" 
         class="w-full py-3 bg-augur-card border border-augur-borderLight/80 hover:bg-zinc-800 active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider rounded-2xl transition-all shadow-md mt-1"
       >
         Got It

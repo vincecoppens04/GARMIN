@@ -5,12 +5,38 @@
  */
 
 import { state, getCurrentRecord } from '../state.js';
-import { saveHabitLog as saveHabitLogToCloud } from '../api.js';
+import { saveHabitLog as saveHabitLogToCloud, fetchLoggedHabitDates } from '../api.js';
+import { LOCALE } from '../utils.js';
+
+function localDateStr() {
+  return new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in the device's own timezone
+}
+
+function readLoggedDates() {
+  try {
+    return JSON.parse(localStorage.getItem("augur_logged_habits") || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeLoggedDates(dates) {
+  try {
+    localStorage.setItem("augur_logged_habits", JSON.stringify(dates.slice(-60)));
+  } catch (e) { /* storage may be unavailable */ }
+}
+
+// Supabase is the source of truth; localStorage is only a fast cache.
+export async function refreshLoggedHabits(dateStr) {
+  const remote = await fetchLoggedHabitDates(60);
+  if (remote) writeLoggedDates(remote);
+  checkHabitBannerStatus(dateStr);
+}
 
 export function checkHabitBannerStatus(dateStr) {
   const banner = document.getElementById("habit-logging-banner");
   if (!banner) return;
-  const loggedDates = JSON.parse(localStorage.getItem("augur_logged_habits") || "[]");
+  const loggedDates = readLoggedDates();
   if (loggedDates.includes(dateStr)) {
     banner.style.display = "none";
   } else {
@@ -27,13 +53,13 @@ export function openHabitModal() {
   const btn = document.getElementById("btn-save-habits");
 
   const curr = getCurrentRecord();
-  const targetDate = (curr && curr.date) || new Date().toISOString().split('T')[0];
+  const targetDate = (curr && curr.date) || localDateStr();
   const todayObj = new Date(targetDate + 'T12:00:00');
   const yesterdayObj = new Date(todayObj);
   yesterdayObj.setDate(yesterdayObj.getDate() - 1);
 
-  const yStr = yesterdayObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  const tStr = todayObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const yStr = yesterdayObj.toLocaleDateString(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' });
+  const tStr = todayObj.toLocaleDateString(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' });
 
   if (dateSub) {
     dateSub.innerHTML = `Behaviors from <strong class="text-augur-cyan font-mono">${yStr}</strong> (affects <strong class="text-augur-green font-mono">${tStr}</strong> score)`;
@@ -56,7 +82,7 @@ export async function saveHabitLog() {
   }
 
   const curr = getCurrentRecord();
-  const targetDate = (curr && curr.date) || new Date().toISOString().split('T')[0];
+  const targetDate = (curr && curr.date) || localDateStr();
 
   const payload = {
     date: targetDate,
@@ -69,25 +95,28 @@ export async function saveHabitLog() {
     travel_day: document.getElementById("habit-travel") ? document.getElementById("habit-travel").checked : false,
   };
 
-  // 1. Immediately record in local storage so banner vanishes instantly
-  const loggedDates = JSON.parse(localStorage.getItem("augur_logged_habits") || "[]");
-  if (!loggedDates.includes(payload.date)) {
-    loggedDates.push(payload.date);
-    localStorage.setItem("augur_logged_habits", JSON.stringify(loggedDates));
-  }
-
-  closeHabitModal();
-  checkHabitBannerStatus(payload.date);
-
-  // 2. Dispatch to cloud backend
+  // Save to the cloud FIRST. Only mark the day as logged once it really saved,
+  // otherwise a network failure would silently lose the log.
   try {
     await saveHabitLogToCloud(payload);
   } catch (err) {
-    console.warn("Cloud habit sync warning:", err);
-  } finally {
+    console.warn("Habit save failed:", err);
     if (btn) {
-      btn.innerText = "Save Yesterday's Habits";
+      btn.innerText = "Save failed - tap to retry";
       btn.disabled = false;
     }
+    return;
+  }
+
+  const loggedDates = readLoggedDates();
+  if (!loggedDates.includes(payload.date)) {
+    loggedDates.push(payload.date);
+    writeLoggedDates(loggedDates);
+  }
+  closeHabitModal();
+  checkHabitBannerStatus(payload.date);
+  if (btn) {
+    btn.innerText = "Save Yesterday's Habits";
+    btn.disabled = false;
   }
 }

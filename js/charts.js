@@ -3,6 +3,7 @@
  */
 
 import { state } from "./state.js";
+import { LOCALE } from './utils.js';
 
 export function drawSvgLine(pathId, values, minVal, maxVal, width = 320, height = 80, padY = 10) {
   const path = document.getElementById(pathId);
@@ -76,7 +77,7 @@ export function formatDateShort(dateStr) {
   const parts = dateStr.split("-");
   if (parts.length < 3) return dateStr;
   const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-  const month = d.toLocaleDateString([], { month: "short" });
+  const month = d.toLocaleDateString(LOCALE, { month: "short" });
   const day = d.getDate();
   return `${month} ${day}`;
 }

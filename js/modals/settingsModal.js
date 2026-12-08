@@ -8,8 +8,8 @@
 import { state, saveSettings as persistSettings } from '../state.js';
 import { saveSettingsToCloud, sendTestPush, signOutUser } from '../api.js';
 import { setGlobalTimeRange } from '../tabs/analyticsTab.js';
-import { updateSleepSimulator, renderCircadianWindows } from '../tabs/sleepTab.js';
-import { renderCaffeineClearance } from '../tabs/trendsTab.js';
+import { updateSleepSimulator } from '../tabs/sleepTab.js';
+import { escapeHtml } from '../utils.js';
 
 export function applySettings() {
   const row = (state.allDailyRecords && state.allDailyRecords.length > 0 && state.currentDateIndex >= 0 && state.currentDateIndex < state.allDailyRecords.length)
@@ -76,8 +76,6 @@ export function applySettings() {
   if (simSlider) updateSleepSimulator(simSlider.value);
 
   // Re-anchor Circadian Windows and Caffeine Clearance to active wake & bedtime targets
-  renderCircadianWindows(row.metrics_v2);
-  renderCaffeineClearance(row.metrics_v2, row);
 }
 
 export function populateSettingsUI() {
@@ -87,6 +85,8 @@ export function populateSettingsUI() {
   setVal("setting-sleep-need", state.settings.sleep_need_min);
   setVal("setting-wake-time", state.settings.target_wake_time || "07:00");
   setVal("setting-debt-rate", state.settings.debt_payback_pct);
+  setVal("setting-race-name", state.settings.race_name || "");
+  setVal("setting-race-date", state.settings.race_date || "");
 }
 
 export function openSettingsModal() {
@@ -108,12 +108,23 @@ export async function saveSettings() {
     max_hr: Number(getVal("setting-max-hr", 202)),
     sleep_need_min: Number(getVal("setting-sleep-need", 435)),
     target_wake_time: getVal("setting-wake-time", "07:00"),
-    debt_payback_pct: Number(getVal("setting-debt-rate", 0.33))
+    debt_payback_pct: Number(getVal("setting-debt-rate", 0.33)),
+    race_name: String(getVal("setting-race-name", "") || "").trim().slice(0, 40),
+    race_date: String(getVal("setting-race-date", "") || ""),
   };
+
+  const notify = (msg, kind = "error") => { if (window.showNotice) window.showNotice(msg, { kind }); };
+  const inRange = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+  if (!inRange(updated.max_hr, 120, 230)) return notify("Max HR must be between 120 and 230.");
+  if (!inRange(updated.sleep_need_min, 240, 720)) return notify("Sleep need must be between 240 and 720 minutes.");
+  if (!inRange(updated.debt_payback_pct, 0, 1)) return notify("Debt payback must be between 0 and 1.");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(updated.target_wake_time)) return notify("Wake time must be HH:MM.");
+  if (updated.race_date && !/^\d{4}-\d{2}-\d{2}$/.test(updated.race_date)) return notify("Race date is not valid.");
 
   persistSettings(updated);
   closeSettingsModal();
   applySettings();
+  if (window.__refreshTrendCards) window.__refreshTrendCards();
 
   try {
     await saveSettingsToCloud({
@@ -124,6 +135,7 @@ export async function saveSettings() {
     });
   } catch (err) {
     console.warn("Backend settings sync warning:", err);
+    notify("Saved on this phone, but the server could not be updated. Try again later.", "warn");
   }
 }
 
@@ -153,8 +165,8 @@ export async function triggerTestNotification() {
       if (data.delivered || recCount > 0) {
         feedback.innerHTML = `
           <div class="text-augur-green font-bold mb-0.5">✓ Dispatched via Modal Cloud & OneSignal:</div>
-          <div class="text-white text-xs font-sans font-medium mb-1">${data.title || 'AUGUR Live Telemetry'}</div>
-          <div class="text-zinc-300 text-[11px]">${data.message || 'Telemetry dispatched to lock screen'}</div>
+          <div class="text-white text-xs font-sans font-medium mb-1">${escapeHtml(data.title || 'AUGUR Live Telemetry')}</div>
+          <div class="text-zinc-300 text-[11px]">${escapeHtml(data.message || 'Telemetry dispatched to lock screen')}</div>
         `;
       } else {
         feedback.innerHTML = `
@@ -177,7 +189,7 @@ export async function triggerTestNotification() {
       btn.className = "px-2.5 py-1 rounded-lg bg-red-500/20 text-red-400 font-bold font-mono text-xs border border-red-500/40";
     }
     if (feedback) {
-      feedback.innerHTML = `<span class="text-red-400 font-bold">Cloud Error:</span> ${err.message || 'Check network connection'}`;
+      feedback.innerHTML = `<span class="text-red-400 font-bold">Cloud Error:</span> ${escapeHtml(err.message || 'Check network connection')}`;
     }
     setTimeout(() => {
       if (btn) {

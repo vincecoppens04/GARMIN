@@ -1,7 +1,8 @@
-garminconnect>=0.3.2
-curl_cffi>=0.7.0
-supabase>=2.0.0
-python-dotenv>=1.0.0
-scipy>=1.10.0
-modal>=0.60.0
-
+# Exact pins: an unpinned upgrade (especially garminconnect, which uses Garmin's
+# unofficial API) must be a deliberate, tested change - never a surprise at 08:00.
+garminconnect==0.3.2
+curl_cffi==0.16.3
+supabase==2.31.0
+httpx==0.28.1
+python-dotenv==1.2.3
+modal==1.5.5

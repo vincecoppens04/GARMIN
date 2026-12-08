@@ -5,6 +5,7 @@
 
 import { state, getCurrentRecord } from "../state.js";
 import { renderStatusPill } from "./recoveryRing.js";
+import { LOCALE } from '../utils.js';
 
 export function renderVitalsTable(row) {
   if (!row) return;
@@ -76,7 +77,7 @@ export function openVitalsModal() {
       const parts = record.date.split("-");
       if (parts.length >= 3) {
         const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-        const dateStr = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        const dateStr = d.toLocaleDateString(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' });
         const dateEl = document.getElementById("vitals-modal-date");
         if (dateEl) dateEl.innerText = `${dateStr} • Trailing 30-day statistical envelope (μ ± 1.5σ)`;
       }

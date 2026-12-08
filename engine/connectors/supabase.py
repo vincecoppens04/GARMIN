@@ -119,15 +119,18 @@ class SupabaseConnector:
             return []
 
     def get_recent_habit(self, target_date: str) -> Optional[dict[str, Any]]:
+        """
+        The habit log dated `target_date` (= behaviours of the evening before that day's score).
+        No fallback to the previous day's log: that would attribute last night's alcohol or
+        caffeine to a different night whenever today's log has not been entered yet.
+        """
         client, uid = self.authenticate()
-        prev_date = (date.fromisoformat(target_date) - timedelta(days=1)).isoformat()
         try:
             res = (
                 client.table("habit_logs")
                 .select("*")
                 .eq("user_id", uid)
-                .in_("date", [target_date, prev_date])
-                .order("date", desc=True)
+                .eq("date", target_date)
                 .limit(1)
                 .execute()
             )

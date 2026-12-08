@@ -22,45 +22,6 @@ export function getSupabaseClient() {
   return supabaseClient || (typeof window !== "undefined" && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null);
 }
 
-export async function initAuth(onAuthSuccess, onAuthRequired) {
-  if (!supabaseClient) {
-    console.warn("Supabase client not loaded; authentication unavailable");
-    onAuthRequired();
-    return;
-  }
-
-  try {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (session && session.user) {
-      state.user = session.user;
-      onAuthSuccess(session.user);
-    } else {
-      onAuthRequired();
-    }
-  } catch (err) {
-    console.warn("Session retrieval exception:", err);
-    onAuthRequired();
-  }
-
-  supabaseClient.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_OUT") {
-      state.user = null;
-      onAuthRequired();
-    } else if (event === "SIGNED_IN" && session && session.user) {
-      state.user = session.user;
-      onAuthSuccess(session.user);
-    }
-  });
-}
-
-export async function loginWithPassword(email, password) {
-  if (!supabaseClient) throw new Error("Supabase auth engine not initialized");
-  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-  state.user = data.user;
-  return data.user;
-}
-
 export async function signOutUser() {
   if (supabaseClient) {
     await supabaseClient.auth.signOut();
@@ -86,12 +47,28 @@ export async function authHeaders(extra = {}) {
   return headers;
 }
 
+/** Last telemetry the service worker stored, for an instant first paint (or null). */
+export async function readCachedTelemetry() {
+  try {
+    if (typeof caches === "undefined") return null;
+    const cache = await caches.open("augur-data-v1");
+    const res = await cache.match(MODAL_READ_URL, { ignoreSearch: true, ignoreVary: true });
+    if (!res) return null;
+    const row = await res.json();
+    return row && (row.recovery_score != null || row.recovery != null) ? row : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 export async function fetchTelemetryFromCloud() {
   try {
     const res = await fetch(MODAL_READ_URL, { headers: await authHeaders() });
     if (res.ok) {
       const row = await res.json();
       if (row && (row.recovery_score != null || row.recovery != null)) {
+        // The service worker marks answers it served from its offline cache.
+        if (res.headers.get("x-augur-from-cache")) row._from_cache = true;
         return row;
       }
     }
@@ -118,6 +95,24 @@ export async function fetchTelemetryFromCloud() {
     }
   }
   return null;
+}
+
+// Dates (YYYY-MM-DD) that already have a habit log, read from Supabase (RLS-protected).
+export async function fetchLoggedHabitDates(days = 30) {
+  const client = getSupabaseClient();
+  if (!client) return null;
+  try {
+    const { data, error } = await client
+      .from("habit_logs")
+      .select("date")
+      .order("date", { ascending: false })
+      .limit(days);
+    if (error) throw error;
+    return (data || []).map(r => r.date);
+  } catch (err) {
+    console.warn("Could not load habit log dates:", err);
+    return null;
+  }
 }
 
 export async function triggerCloudSync() {
@@ -156,4 +151,82 @@ export async function sendTestPush() {
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return await res.json();
+}
+
+// ---------------------------------------------------------------------------
+// Fuel (meal logs). Text is turned into rough nutrition estimates by Gemini through the
+// Vercel function /api/parse-meal (the key stays server-side). If that is unavailable the
+// page falls back to its built-in offline food list (js/food/). Meals are stored directly
+// in Supabase, where row-level security limits them to the signed-in user.
+// ---------------------------------------------------------------------------
+export async function insertMeal(row) {
+  const client = getSupabaseClient();
+  if (!client) throw new Error("Not signed in");
+  const { data: { session } } = await client.auth.getSession();
+  if (!session || !session.user) throw new Error("Please sign in again");
+  const { data, error } = await client
+    .from("meal_logs")
+    .insert({ ...row, user_id: session.user.id })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchMeals(date) {
+  const client = getSupabaseClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from("meal_logs").select("*").eq("date", date).order("logged_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function updateMeal(id, patch) {
+  const client = getSupabaseClient();
+  if (!client) throw new Error("Not signed in");
+  const { error } = await client.from("meal_logs").update(patch).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteMealRow(id) {
+  const client = getSupabaseClient();
+  if (!client) throw new Error("Not signed in");
+  const { error } = await client.from("meal_logs").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchActivitiesForDate(date) {
+  const client = getSupabaseClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from("activities")
+    .select("id,name,activity_type,start_time,duration_sec,calories,workout_strain,aerobic_te,carb_refuel_target_g,glycogen_depleted_kcal")
+    .eq("date", date);
+  if (error) throw error;
+  return data || [];
+}
+
+/** Gemini-powered estimate. Throws an Error with .status when the server says no. */
+export async function parseMealRemote(text) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const res = await fetch("/api/parse-meal", {
+      method: "POST",
+      headers: await authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ text }),
+      signal: controller.signal,
+    });
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* non-JSON error page */ }
+    if (!res.ok) {
+      const err = new Error((body && body.detail) || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return body;
+  } finally {
+    clearTimeout(timer);
+  }
 }

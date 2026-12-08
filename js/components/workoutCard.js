@@ -2,6 +2,7 @@
  * Workout Feed Card Component
  * Renders activity cards with optical HR recovery (HRR 60s/120s), glycogen refuel, and strain metrics.
  */
+import { escapeHtml } from '../utils.js';
 
 export function renderWorkoutFeed(activities) {
   const container = document.getElementById("workout-feed-list");
@@ -65,7 +66,7 @@ export function renderWorkoutFeed(activities) {
               ${iconSvg}
             </div>
             <div>
-              <span class="text-xs font-bold text-white block leading-tight">${name}</span>
+              <span class="text-xs font-bold text-white block leading-tight">${escapeHtml(name)}</span>
               <span class="text-[9px] font-mono text-zinc-500 uppercase">${act.date || 'Recent'}</span>
             </div>
           </div>
@@ -95,15 +96,15 @@ export function renderWorkoutFeed(activities) {
         <!-- V2 Metabolic & Autonomic Recovery Badges -->
         <div class="grid grid-cols-2 gap-2 font-mono text-[9px] pt-1">
           <div class="p-2 rounded-xl bg-augur-cardInner/80 border border-augur-border/60">
-            <div class="flex items-center justify-between"><span class="text-zinc-500 block text-[8px] uppercase">HR Recovery (HRR)</span><button onclick="showExplanation('hrr')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button></div>
+            <div class="flex items-center justify-between"><span class="text-zinc-500 block text-[8px] uppercase">HR Recovery (HRR)</span><button data-action="showExplanation" data-args='["hrr"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button></div>
             <div class="flex items-baseline space-x-1.5 mt-0.5">
               <span class="${hasHrr ? 'text-xs font-black text-augur-green' : 'text-xs font-black text-zinc-500'}">${hrrVal}</span>
               <span class="text-[8px] text-zinc-400">${hrrSub}</span>
             </div>
-            <span class="text-[8px] ${hrrBench ? 'text-augur-green' : 'text-zinc-500'} block truncate mt-0.5">${hrrBench || 'Awaiting HR Recovery'}</span>
+            <span class="text-[8px] ${hrrBench ? 'text-augur-green' : 'text-zinc-500'} block truncate mt-0.5">${escapeHtml(hrrBench) || 'Awaiting HR Recovery'}</span>
           </div>
           <div class="p-2 rounded-xl bg-augur-cardInner/80 border border-augur-border/60">
-            <div class="flex items-center justify-between"><span class="text-zinc-500 block text-[8px] uppercase">Glycogen & Refuel</span><button onclick="showExplanation('glycogen_refuel')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button></div>
+            <div class="flex items-center justify-between"><span class="text-zinc-500 block text-[8px] uppercase">Glycogen & Refuel</span><button data-action="showExplanation" data-args='["glycogen_refuel"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button></div>
             <div class="flex items-baseline space-x-1.5 mt-0.5">
               <span class="${glyKcal != null ? 'text-xs font-black text-amber-400' : 'text-xs font-black text-zinc-500'}">${glyKcal != null ? `${glyKcal} kcal` : '-- kcal'}</span>
               <span class="text-[8px] text-zinc-400">depleted</span>
@@ -113,7 +114,7 @@ export function renderWorkoutFeed(activities) {
         </div>
 
         <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400 pt-0.5 border-t border-augur-border/30">
-          <span class="text-[9px] text-zinc-500 flex items-center gap-1"><span>Post-workout Calm (SRI): <strong class="${sriMin != null ? 'text-augur-cyan font-bold' : 'text-zinc-500'}">${sriMin != null ? `${sriMin}m` : '--'}</strong> ${sriMin != null ? 'to stress <25' : ''}</span><button onclick="showExplanation('stress_recovery_index')" class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button></span>
+          <span class="text-[9px] text-zinc-500 flex items-center gap-1"><span>Post-workout Calm (SRI): <strong class="${sriMin != null ? 'text-augur-cyan font-bold' : 'text-zinc-500'}">${sriMin != null ? `${sriMin}m` : '--'}</strong> ${sriMin != null ? 'to stress <25' : ''}</span><button data-action="showExplanation" data-args='["stress_recovery_index"]' class="w-3.5 h-3.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white inline-flex items-center justify-center text-[8px] font-bold focus:outline-none" title="Explanation">?</button></span>
           ${(load || te) ? `<span class="text-augur-green font-bold">${te || load}</span>` : ''}
         </div>
       </div>

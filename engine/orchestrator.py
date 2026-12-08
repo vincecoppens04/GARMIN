@@ -4,7 +4,7 @@ from typing import Optional, Any
 from garminconnect import Garmin
 from supabase import Client
 
-from engine.config import USER_TIMEZONE, APP_USER_EMAIL, safe_round
+from engine.config import USER_TIMEZONE, APP_USER_EMAIL, safe_round, today_local
 from engine.models.day_record import DayRecord
 from engine.models.activity_record import ActivityRecord
 from engine.models.user_baselines import UserBaselines
@@ -144,7 +144,7 @@ def process_day(
     daily_sleep = sleep_raw.get("dailySleepDTO") or {}
     sleep_actual_sec = daily_sleep.get("sleepTimeSeconds")
 
-    is_today = (target_date == date.today().isoformat())
+    is_today = (target_date == today_local().isoformat())
     if is_today and (not sleep_actual_sec or sleep_actual_sec <= 0):
         print(f"\n  [Sync Notice] Today's sleep data ({target_date}) has not yet synced from your Garmin watch.")
         print("  -> Open Garmin Connect on your phone to complete the Bluetooth sync.")
@@ -193,6 +193,16 @@ def process_day(
         except Exception:
             pass
 
+    _rhr_hist = [float(h["rhr"]) for h in history if h.get("rhr") is not None]
+    baseline_rhr_mean = (sum(_rhr_hist) / len(_rhr_hist)) if _rhr_hist else None
+    # Personal clean-night alcohol latency baseline: median over previous alcohol-free nights
+    _clean = sorted(
+        float(((h.get("metrics_v2") or {}).get("alcohol_latency") or {}).get("latency_hr"))
+        for h in history
+        if (((h.get("metrics_v2") or {}).get("alcohol_latency") or {}).get("had_alcohol") is False)
+        and (((h.get("metrics_v2") or {}).get("alcohol_latency") or {}).get("latency_hr") is not None)
+    )
+    clean_alcohol_baseline = _clean[len(_clean) // 2] if len(_clean) >= 5 else None
     prev_summary = supabase_conn.get_previous_day_summary(target_date)
     yesterday_habit = supabase_conn.get_recent_habit(target_date)
 
@@ -222,7 +232,13 @@ def process_day(
     print("-> Computing Version 2 Sports Science & Autonomic Matrix...")
     workout_prescriber = calculate_workout_prescriber(recovery_score)
     immune_info = calculate_immune_strain_index(today_hrv, today_rhr, today_resp, today_spo2, history)
-    sleep_profile = calculate_autonomic_sleep_profile(sleep_raw, today_rhr)
+    # Mean waking HR = readings after the wake-up time (needs >= 10 readings, about 20 min)
+    awake_vals = [
+        p_[1] for p_ in (hr_raw.get("heartRateValues") or [])
+        if isinstance(hr_raw, dict) and len(p_) >= 2 and p_[1] is not None and end_gmt and p_[0] > end_gmt
+    ]
+    awake_hr_mean = (sum(awake_vals) / len(awake_vals)) if len(awake_vals) >= 10 else None
+    sleep_profile = calculate_autonomic_sleep_profile(sleep_raw, today_rhr, awake_hr_mean)
     hrv_slope = calculate_hrv_trend_slope(hrv_raw)
     sleep_restoration = calculate_sleep_restoration_and_restlessness(daily_sleep, sleep_raw)
     social_jetlag = calculate_social_jetlag(history)
@@ -230,7 +246,9 @@ def process_day(
 
     combined_7d = [{"day_strain": day_strain, "target_strain_max": target_strain_max}] + history[:6]
     chronic_debt = calculate_chronic_strain_debt(combined_7d)
-    alcohol_latency = calculate_alcohol_latency(sleep_raw, yesterday_habit, 45.0)
+    alcohol_latency = calculate_alcohol_latency(
+        sleep_raw, yesterday_habit, float(today_rhr or baseline_rhr_mean or 45.0), clean_alcohol_baseline
+    )
     caffeine_info = calculate_caffeine_clearance(yesterday_habit, bedtime_str)
 
     combined_28d = [{"day_strain": day_strain, "recovery_score": recovery_score, "date": target_date, "sleep_efficiency": sleep_efficiency}] + history
@@ -239,9 +257,25 @@ def process_day(
     acwr_info = calculate_acwr(combined_28d)
     monotony_info = calculate_training_monotony(combined_7d)
     polarization_info = calculate_load_polarization(activities_14d, max_hr, today_rhr or 50)
-    stress_balance = calculate_daytime_stress_balance(stress_raw)
+    stress_balance = calculate_daytime_stress_balance(stress_raw, start_gmt, end_gmt)
+
+    # Daily energy expenditure from Garmin (cumulative so far when the day is still running)
+    energy = {}
+    try:
+        user_summary = garmin_client.get_user_summary(target_date) or {}
+        total = user_summary.get("totalKilocalories")
+        if total is not None:
+            energy = {
+                "kcal_total": safe_round(total),
+                "kcal_active": safe_round(user_summary.get("activeKilocalories")),
+                "kcal_resting": safe_round(user_summary.get("bmrKilocalories")),
+                "is_partial_day": bool(is_today),
+            }
+    except Exception as e:
+        print(f"  [Garmin Warning] Daily calories endpoint: {e}")
 
     metrics_v2 = {
+        "energy": energy,
         "workout_prescriber": workout_prescriber,
         "immune_info": immune_info,
         "immune_strain": immune_info,
@@ -403,7 +437,7 @@ def process_day(
         pass
 
     current_vo2 = vo2_max_val or baselines.vo2_max
-    chrono_age = date.today().year - baselines.birth_year
+    chrono_age = today_local().year - baselines.birth_year
     cardio_age = None
     if current_vo2:
         expected_vo2 = 50.5 - (0.37 * chrono_age)

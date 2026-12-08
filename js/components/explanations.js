@@ -116,14 +116,49 @@ export const FEATURE_EXPLANATIONS = {
   nocturnal_dip: {
     category: "Autonomic Sleep Profile",
     title: "Nocturnal Dipping & Curve Shape",
-    what_it_is: "The percentage drop in heart rate during sleep compared to daytime resting levels, and the trajectory curve (Hammock, Slope, or Plateau) across the night.",
+    what_it_is: "The percentage drop of your average sleeping heart rate compared with your average waking heart rate, and the trajectory curve (Hammock, Slope, or Plateau) across the night.",
     what_is_good: [
-      { label: "Normal Dipper (10–20% Dip)", desc: "Healthy cardiovascular decompression and parasympathetic dominance.", color: "green" },
+      { label: "Normal / Deep Dipper (10%+ Dip)", desc: "Healthy cardiovascular decompression. Well-trained endurance athletes often drop 25% or more.", color: "green" },
       { label: "Hammock Curve Shape", desc: "Heart rate reaches its nadir around mid-sleep and rises smoothly toward wake. Ideal.", color: "green" },
       { label: "Slope Curve Shape", desc: "Heart rate elevated early in sleep due to late eating, alcohol, or evening workouts.", color: "yellow" },
-      { label: "Non-Dipper (<10% Dip) / Plateau", desc: "Continuous sympathetic overdrive, sleep apnea, or severe systemic stress.", color: "red" }
+      { label: "Blunted Dip (<10%) / Plateau", desc: "Heart rate stayed close to daytime levels: possible late meal, alcohol, heat, illness or high stress. One night is a hint, not a diagnosis.", color: "red" }
     ],
     directive: "Finish meals at least 3 hours before lights out to achieve a healthy Hammock dipping curve."
+  },
+  hrv_status: {
+    category: "Autonomic Trend",
+    title: "HRV Status (7-day)",
+    what_it_is: "Your average overnight HRV over the last 7 days, compared with your own normal range from the 60 days before. One night means little; the weekly trend is what HRV-guided training uses. Calculated on lnRMSSD, the scientific standard.",
+    what_is_good: [
+      { label: "Normal", desc: "Inside your range: your body is absorbing training and life stress.", color: "green" },
+      { label: "Above normal", desc: "Usually good adaptation or a recovery week.", color: "cyan" },
+      { label: "Below normal", desc: "Accumulated fatigue, illness, short sleep or stress. Ease off until it comes back.", color: "red" },
+      { label: "Day-to-day swing (CV)", desc: "How much HRV jumps between nights. Lower is steadier; a rising swing is an early strain signal.", color: "yellow" }
+    ],
+    directive: "Train hard when the trend is normal or above; choose easier sessions when it drops below your range."
+  },
+  rhr_status: {
+    category: "Autonomic Trend",
+    title: "Resting HR (7-day)",
+    what_it_is: "Your average resting heart rate over the last 7 days, compared with your own normal range from the 60 days before (never narrower than plus or minus 1 bpm).",
+    what_is_good: [
+      { label: "Normal", desc: "Inside your usual range.", color: "green" },
+      { label: "Lower", desc: "Usually good recovery and rising fitness.", color: "cyan" },
+      { label: "Elevated", desc: "Often the first sign of illness, fatigue, heat, alcohol or stress, sometimes days before you feel it.", color: "red" }
+    ],
+    directive: "An elevated resting HR together with low HRV is a strong signal to back off for a few days."
+  },
+  training_load: {
+    category: "Training Load",
+    title: "Fitness, Fatigue & Form",
+    what_it_is: "Built from Garmin's training load of every workout. Fitness is your 42-day average load, Fatigue your 7-day average, and Form is Fitness minus Fatigue (yesterday's values). The classic model used by TrainingPeaks and intervals.icu.",
+    what_is_good: [
+      { label: "Productive (form -10% to -30%)", desc: "Fatigue a bit above fitness: you are building fitness.", color: "green" },
+      { label: "Fresh (form +5% to +20%)", desc: "Rested: a good moment for a race or key workout.", color: "cyan" },
+      { label: "High fatigue (form below -30%)", desc: "Overreaching risk: plan easier days.", color: "red" },
+      { label: "Ramp rate", desc: "How fast fitness rises per week. Big jumps raise injury and illness risk.", color: "yellow" }
+    ],
+    directive: "Aim for a steady rise in fitness with form mostly in the productive zone, and freshen up before races."
   },
   hrv_slope: {
     category: "Autonomic Trajectory",

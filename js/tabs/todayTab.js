@@ -122,59 +122,10 @@ export function renderTodayTab(row) {
 
   // 6. V2 Components: Workout Prescriber & Immune Strain Index
   const v2 = (row.metrics_v2 && typeof row.metrics_v2 === 'object') ? row.metrics_v2 : {};
-  renderWorkoutPrescriber(v2, rec);
   renderImmuneStrainIndex(v2, row);
 
   // 7. Habit Logging Banner
   checkHabitBannerStatus(row.date);
-}
-
-export function renderWorkoutPrescriber(v2, rec) {
-  const p = v2 && v2.workout_prescriber;
-  const zoneBadge = document.getElementById("v2-prescriber-zone");
-  const cadenceEl = document.getElementById("v2-prescriber-cadence");
-  const dirEl = document.getElementById("v2-prescriber-directive");
-  const focusEl = document.getElementById("v2-prescriber-focus");
-  const modEl = document.getElementById("v2-prescriber-modalities");
-
-  if (!p || !p.zone) {
-    if (zoneBadge) {
-      zoneBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700";
-      zoneBadge.innerText = "AWAITING SYNC";
-    }
-    if (cadenceEl) { cadenceEl.innerText = "AWAITING READINESS"; cadenceEl.className = "text-[9px] font-mono text-zinc-500 font-bold"; }
-    if (dirEl) dirEl.innerText = "Awaiting recovery data to prescribe workout stimulus.";
-    if (focusEl) focusEl.innerText = "--";
-    if (modEl) modEl.innerHTML = `<span class="px-2.5 py-1 rounded-xl text-[10px] font-mono bg-augur-cardInner border border-augur-border text-zinc-500">--</span>`;
-    return;
-  }
-
-  if (dirEl) dirEl.innerText = p.directive || "--";
-  if (focusEl) focusEl.innerText = p.focus || "--";
-
-  if (zoneBadge) {
-    if (p.zone === "GREEN") {
-      zoneBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-augur-green/10 text-augur-green border border-augur-green/30";
-      zoneBadge.innerText = "GREEN ZONE";
-      if (cadenceEl) { cadenceEl.innerText = "POWER & HIGH CNS LOAD"; cadenceEl.className = "text-[9px] font-mono text-augur-green font-bold"; }
-    } else if (p.zone === "YELLOW") {
-      zoneBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/30";
-      zoneBadge.innerText = "YELLOW ZONE";
-      if (cadenceEl) { cadenceEl.innerText = "AEROBIC BASE (<LT1)"; cadenceEl.className = "text-[9px] font-mono text-amber-400 font-bold"; }
-    } else {
-      zoneBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/10 text-rose-400 border border-rose-500/30";
-      zoneBadge.innerText = "RED ZONE";
-      if (cadenceEl) { cadenceEl.innerText = "ACTIVE RECOVERY / FLOW"; cadenceEl.className = "text-[9px] font-mono text-rose-400 font-bold"; }
-    }
-  }
-
-  if (modEl && p.modalities && p.modalities.length > 0) {
-    modEl.innerHTML = p.modalities.map(m => `
-      <span class="px-2.5 py-1 rounded-xl text-[10px] font-mono bg-augur-cardInner border border-augur-border text-zinc-200">${m}</span>
-    `).join('');
-  } else if (modEl) {
-    modEl.innerHTML = `<span class="px-2.5 py-1 rounded-xl text-[10px] font-mono bg-augur-cardInner border border-augur-border text-zinc-500">--</span>`;
-  }
 }
 
 export function renderImmuneStrainIndex(v2, row) {
