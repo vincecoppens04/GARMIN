@@ -58,7 +58,7 @@ def calculate_activity_metabolic_and_recovery(
     hrr_estimated = False
     if hrr_60s is None and hr_raw and isinstance(hr_raw, dict):
         pts = sorted(
-            [(p[0], p[1]) for p in (hr_raw.get("heartRateValues") or []) if len(p) >= 2 and p[1] is not None]
+            [(p[0], p[1]) for p in (hr_raw.get("heartRateValues") or []) if isinstance(p, (list, tuple)) and len(p) >= 2 and p[0] is not None and p[1] is not None]
         )
         t_start = act.get("beginTimestamp")
         if not t_start and act.get("startTimeGMT"):

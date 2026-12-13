@@ -49,13 +49,13 @@ def calculate_strain_and_curve(
     with an exertion threshold (DAY_STRAIN_MIN_INTENSITY) and builds an exact 96-bucket 
     15-minute curve in local time.
     """
-    hr_values = hr_data.get("heartRateValues", []) if isinstance(hr_data, dict) else []
+    hr_values = (hr_data.get("heartRateValues") or []) if isinstance(hr_data, dict) else []
     if not hr_values:
         return 0.0, []
 
     # Filter nulls and sort chronologically
     valid_points = sorted(
-        [p for p in hr_values if len(p) >= 2 and p[1] is not None],
+        [p for p in hr_values if isinstance(p, (list, tuple)) and len(p) >= 2 and p[0] is not None and p[1] is not None],
         key=lambda x: x[0]
     )
     if not valid_points:
@@ -131,8 +131,8 @@ def check_hr_sync_freshness(hr_raw: Optional[dict[str, Any]], target_date_str: s
     if target_date_str != today_iso:
         return {"is_today": False, "is_stale": False, "last_sync_time": None, "age_min": 0}
 
-    hr_values = hr_raw.get("heartRateValues", []) if isinstance(hr_raw, dict) else []
-    valid = [p for p in hr_values if len(p) >= 2 and p[1] is not None]
+    hr_values = (hr_raw.get("heartRateValues") or []) if isinstance(hr_raw, dict) else []
+    valid = [p for p in hr_values if isinstance(p, (list, tuple)) and len(p) >= 2 and p[0] is not None and p[1] is not None]
     if not valid:
         return {
             "is_today": True,

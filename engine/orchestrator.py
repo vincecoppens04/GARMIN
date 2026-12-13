@@ -114,11 +114,8 @@ def process_day(
     today_rhr = None
     if isinstance(rhr_raw, dict):
         # 1. Try Garmin metricsMap structure: allMetrics -> metricsMap -> WELLNESS_RESTING_HEART_RATE
-        metrics_list = (
-            rhr_raw.get("allMetrics", {})
-            .get("metricsMap", {})
-            .get("WELLNESS_RESTING_HEART_RATE", [])
-        )
+        metrics_map = (rhr_raw.get("allMetrics") or {}).get("metricsMap") or {}
+        metrics_list = metrics_map.get("WELLNESS_RESTING_HEART_RATE") or []
         if metrics_list and isinstance(metrics_list, list) and len(metrics_list) > 0:
             val = metrics_list[0].get("value")
             if val is not None:
@@ -128,8 +125,8 @@ def process_day(
         if today_rhr is None:
             val = (
                 rhr_raw.get("restingHeartRate") or 
-                rhr_raw.get("allDayMetDTO", {}).get("restingHeartRate") or 
-                rhr_raw.get("statistics", {}).get("restingHeartRate")
+                (rhr_raw.get("allDayMetDTO") or {}).get("restingHeartRate") or 
+                (rhr_raw.get("statistics") or {}).get("restingHeartRate")
             )
             if val is not None:
                 today_rhr = int(round(float(val)))
@@ -234,8 +231,9 @@ def process_day(
     immune_info = calculate_immune_strain_index(today_hrv, today_rhr, today_resp, today_spo2, history)
     # Mean waking HR = readings after the wake-up time (needs >= 10 readings, about 20 min)
     awake_vals = [
-        p_[1] for p_ in (hr_raw.get("heartRateValues") or [])
-        if isinstance(hr_raw, dict) and len(p_) >= 2 and p_[1] is not None and end_gmt and p_[0] > end_gmt
+        p_[1] for p_ in ((hr_raw.get("heartRateValues") or []) if isinstance(hr_raw, dict) else [])
+        if isinstance(p_, (list, tuple)) and len(p_) >= 2 and p_[0] is not None and p_[1] is not None
+        and end_gmt and p_[0] > end_gmt
     ]
     awake_hr_mean = (sum(awake_vals) / len(awake_vals)) if len(awake_vals) >= 10 else None
     sleep_profile = calculate_autonomic_sleep_profile(sleep_raw, today_rhr, awake_hr_mean)
@@ -398,7 +396,7 @@ def process_day(
                 id=act_id,
                 user_id=user_id,
                 date=target_date,
-                activity_type=act.get("activityType", {}).get("typeKey", "unknown"),
+                activity_type=(act.get("activityType") or {}).get("typeKey", "unknown"),
                 name=act.get("activityName", "Workout"),
                 start_time=act.get("startTimeGMT"),
                 duration_sec=duration,
@@ -428,7 +426,7 @@ def process_day(
     try:
         training_raw = garmin_client.get_training_status(target_date)
         if isinstance(training_raw, dict):
-            vo2_data = training_raw.get("mostRecentVO2Max", {}).get("generic", {})
+            vo2_data = ((training_raw.get("mostRecentVO2Max") or {}).get("generic") or {})
             vo2_max_val = vo2_data.get("vo2MaxPreciseValue") or vo2_data.get("vo2MaxValue")
         
         if vo2_max_val:

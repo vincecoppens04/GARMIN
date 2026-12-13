@@ -36,3 +36,40 @@ def test_process_day_maps_garmin_vitals_into_record(fake_supabase):
     assert row["sleep_actual_sec"] == 27000
     assert row["hrv_rmssd"] == 77
     assert row["rhr"] == 50
+
+
+def test_process_day_survives_garmin_nulls(fake_supabase):
+    """Regression: evening_sync crashed when Garmin returned "heartRateValues": null."""
+    from tests.conftest import FakeGarmin
+
+    class NullGarmin(FakeGarmin):
+        def get_heart_rates(self, d):
+            return {"heartRateValues": None, "restingHeartRate": None}
+
+        def get_rhr_day(self, d):
+            return {"allMetrics": None, "statistics": None}
+
+        def get_all_day_stress(self, d):
+            return {"stressValuesArray": None}
+
+        def get_training_status(self, d):
+            return {"mostRecentVO2Max": None}
+
+    summary = process_day("2026-11-20", garmin=NullGarmin(), supabase_tuple=(fake_supabase, USER_ID), quiet=True)
+    assert isinstance(summary, dict)
+    assert fake_supabase.upserts["daily_summaries"][0]["day_strain"] == 0.0
+
+
+def test_freshness_and_strain_tolerate_null_entries():
+    from engine.calculators.strain import calculate_strain_and_curve, check_hr_sync_freshness
+    hr = {"heartRateValues": [None, [None, 80], [1_000_000, None], [1_120_000, 150], [1_240_000, 152]]}
+    strain, curve = calculate_strain_and_curve(hr, 47, 202, "1970-01-01")
+    assert strain >= 0 and len(curve) == 96
+    assert check_hr_sync_freshness({"heartRateValues": None}, "1970-01-01")["is_today"] is False
+
+
+def test_rhr_is_read_from_metrics_map(fake_supabase):
+    from tests.conftest import FakeGarmin
+    g = FakeGarmin()  # its get_rhr_day returns allMetrics.metricsMap.WELLNESS_RESTING_HEART_RATE = 50
+    process_day("2026-11-20", garmin=g, supabase_tuple=(fake_supabase, USER_ID), quiet=True)
+    assert fake_supabase.upserts["daily_summaries"][0]["rhr"] == 50
